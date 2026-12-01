@@ -37,7 +37,7 @@ export function Articles() {
     : articles.filter((a: Article) => a.meta.category === activeCategory);
 
   const featuredArticle = articles.find((a: Article) => a.featured);
-  const recentArticles = filteredArticles.filter((a: Article) => !a.featured || activeCategory !== "All");
+  const recentArticles = filteredArticles.filter((a: Article) => a.id !== featuredArticle?.id || activeCategory !== "All");
 
   const toggleLanguage = () => {
     setLanguage(prev => prev === "hinglish" ? "english" : "hinglish");

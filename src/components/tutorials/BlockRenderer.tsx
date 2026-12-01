@@ -1,10 +1,10 @@
-import { ContentBlock } from '@/types/tutorial';
+import { ContentBlock, Language } from '@/types/tutorial';
 import { CodeBlock } from './CodeBlock';
-import { motion } from 'motion/react';
 import { Info, AlertTriangle, AlertCircle, CheckCircle } from 'lucide-react';
 
 interface BlockRendererProps {
   block: ContentBlock;
+  language?: Language;
 }
 
 export function BlockRenderer({ block }: BlockRendererProps) {
@@ -89,7 +89,7 @@ export function BlockRenderer({ block }: BlockRendererProps) {
           </table>
         </div>
       );
-    case "callout":
+    case "callout": {
       const icons = {
         info: Info,
         warning: AlertTriangle,
@@ -112,6 +112,7 @@ export function BlockRenderer({ block }: BlockRendererProps) {
           </div>
         </div>
       );
+    }
     default:
       return null;
   }

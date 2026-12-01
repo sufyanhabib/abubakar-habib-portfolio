@@ -131,7 +131,7 @@ Currently, I am focused on strengthening my frontend development skills while ex
       type: "github",
       codeUrl: "https://github.com/Abhishek-090/FoxFoods",
       liveUrl: "https://fox-foods.vercel.app/",
-      image: "https://private-user-images.githubusercontent.com/99119749/398713284-1b21c185-6a00-4531-adc9-72db9681a1de.png?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NzYwNzM0ODQsIm5iZiI6MTc3NjA3MzE4NCwicGF0aCI6Ii85OTExOTc0OS8zOTg3MTMyODQtMWIyMWMxODUtNmEwMC00NTMxLWFkYzktNzJkYjk2ODFhMWRlLnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNjA0MTMlMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjYwNDEzVDA5Mzk0NFomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPTBlMWJhNjYwNWM1YjA3ZmVlNzNmYWE3MzA2NTY2ODhlZTllZTczZWY0ZThmODY2YjYzYTdhYWFhMDQxOTYwNDQmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0JnJlc3BvbnNlLWNvbnRlbnQtdHlwZT1pbWFnZSUyRnBuZyJ9.VjgJgnVIIoGPuSu8zxPCFaBlks8plAUYhKFEV1aR0ag"
+      image: ""
     },
     {
       title: "Brooklyn Stoop Sale",
@@ -139,8 +139,8 @@ Currently, I am focused on strengthening my frontend development skills while ex
       techStack: ["HTML", "CSS", "JavaScript"],
       type: "github",
       codeUrl: "https://github.com/sufyanhabib/Brooklyn-Stoop_Sale",
-      liveUrl: "brooklyn-stoop-sale-khaki.vercel.app",
-      image: "https://private-user-images.githubusercontent.com/26720225/348476571-1de2b6b2-e0ea-4cb7-96bb-a83987ae0a88.png?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NzYwNzM3NjUsIm5iZiI6MTc3NjA3MzQ2NSwicGF0aCI6Ii8yNjcyMDIyNS8zNDg0NzY1NzEtMWRlMmI2YjItZTBlYS00Y2I3LTk2YmItYTgzOTg3YWUwYTg4LnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNjA0MTMlMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjYwNDEzVDA5NDQyNVomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPWJjZDg3ODJjMmRjMDE4OWExZGQ3M2I5OTgwNTQzODkwMjkwZmQxNzMxZTc3YjJjZTNlOTc2ZmQ3Yjc0ZDMyNTYmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0JnJlc3BvbnNlLWNvbnRlbnQtdHlwZT1pbWFnZSUyRnBuZyJ9.wvBxfhodiVhK7-We1cucD8bEoeSr59-NUw36YBOKFS0"
+      liveUrl: "https://brooklyn-stoop-sale-khaki.vercel.app",
+      image: ""
     },
     {
       title: "Aro Pharma Website",
@@ -149,7 +149,7 @@ Currently, I am focused on strengthening my frontend development skills while ex
       type: "github",
       codeUrl: "https://github.com/sufyanhabib/-aro-pharma-website",
       liveUrl: "https://aro-pharma.vercel.app/",
-      image: "https://codepen.io/sufyanhabib/full/qEadKvx"
+      image: ""
     },
     {
       title: "Systems Portfolio",
@@ -158,52 +158,52 @@ Currently, I am focused on strengthening my frontend development skills while ex
       type: "github",
       codeUrl: "https://github.com/sufyanhabib/abubakar-habib-portfolio",
       liveUrl: "https://abubakar-habib.vercel.app/",
-      image: "https://picsum.photos/seed/portfolio/800/450"
+      image: ""
     },
     {
       title: "Interactive UI Component",
       description: "A premium interactive UI component built on CodePen showcasing advanced CSS and JS.",
       techStack: ["HTML", "CSS", "JavaScript"],
       type: "codepen",
-      codeUrl: "https://codepen.io/sufyanhabib/full/qEadKvx",
+      codeUrl: "https://codepen.io/sufyanhabib/pen/qEadKvx",
       liveUrl: "https://codepen.io/sufyanhabib/full/qEadKvx",
-      image: "https://codepen.io/sufyanhabib/pen/qEadKvx"
+      image: ""
     },
     {
       title: "Modern Dashboard Concept",
       description: "A sleek, dark-themed dashboard concept with fluid animations.",
       techStack: ["CSS", "SVG", "Animation"],
       type: "codepen",
-      codeUrl: "https://codepen.io/sufyanhabib/full/YPGPEdw",
+      codeUrl: "https://codepen.io/sufyanhabib/pen/YPGPEdw",
       liveUrl: "https://codepen.io/sufyanhabib/full/YPGPEdw",
-      image: "https://picsum.photos/seed/cp2/800/450"
+      image: ""
     },
     {
       title: "Glassmorphism UI Kit",
       description: "Exploring the limits of glassmorphism in modern web design.",
       techStack: ["CSS", "Glassmorphism"],
       type: "codepen",
-      codeUrl: "https://codepen.io/sufyanhabib/full/pvEvdxV",
+      codeUrl: "https://codepen.io/sufyanhabib/pen/pvEvdxV",
       liveUrl: "https://codepen.io/sufyanhabib/full/pvEvdxV",
-      image: "https://picsum.photos/seed/cp3/800/450"
+      image: ""
     },
     {
       title: "Dynamic Data Visualization",
       description: "Interactive data visualization using pure CSS and minimal JS.",
       techStack: ["D3.js", "SVG", "JavaScript"],
       type: "codepen",
-      codeUrl: "https://codepen.io/sufyanhabib/full/YPGzNqP",
+      codeUrl: "https://codepen.io/sufyanhabib/pen/YPGzNqP",
       liveUrl: "https://codepen.io/sufyanhabib/full/YPGzNqP",
-      image: "https://picsum.photos/seed/cp4/800/450"
+      image: ""
     },
     {
       title: "Neumorphic Interface",
       description: "A study in neumorphic design patterns and accessibility.",
       techStack: ["CSS", "Neumorphism"],
       type: "codepen",
-      codeUrl: "https://codepen.io/sufyanhabib/full/dPpyNGb",
+      codeUrl: "https://codepen.io/sufyanhabib/pen/dPpyNGb",
       liveUrl: "https://codepen.io/sufyanhabib/full/dPpyNGb",
-      image: "https://picsum.photos/seed/cp5/800/450"
+      image: ""
     },
     {
       title: "Creative Coding Experiment",
@@ -211,17 +211,17 @@ Currently, I am focused on strengthening my frontend development skills while ex
       techStack: ["Canvas API", "JavaScript"],
       type: "codepen",
       codeUrl: "https://codepen.io/sufyanhabib/pen/rNbboaz",
-      liveUrl: "https://codepen.io/sufyanhabib/pen/rNbboaz",
-      image: "https://picsum.photos/seed/cp6/800/450"
+      liveUrl: "https://codepen.io/sufyanhabib/full/rNbboaz",
+      image: ""
     },
     {
       title: "Advanced Layout System",
       description: "A robust CSS Grid and Flexbox layout system for complex applications.",
       techStack: ["CSS Grid", "Flexbox"],
       type: "codepen",
-      codeUrl: "https://codepen.io/sufyanhabib/full/LYvzMGR",
+      codeUrl: "https://codepen.io/sufyanhabib/pen/LYvzMGR",
       liveUrl: "https://codepen.io/sufyanhabib/full/LYvzMGR",
-      image: "https://picsum.photos/seed/cp7/800/450"
+      image: ""
     }
   ],
   learningJourney: [
@@ -249,6 +249,1520 @@ Currently, I am focused on strengthening my frontend development skills while ex
     { name: "Hacktoberfest 2023", status: "Digital Badge" }
   ],
   articles: [
+    {
+      id: "ccna-200-301-ch1-networking-fundamentals",
+      title: {
+        hinglish: "CCNA 200-301 — Chapter 1: Networking Fundamentals",
+        english: "CCNA 200-301 — Chapter 1: Networking Fundamentals"
+      },
+      excerpt: {
+        hinglish: "Devices ka interconnection, Intranet vs Internet, LAN/MAN/WAN/CAN/SOHO topologies, communication protocols, TCP/IP layers aur Encapsulation vs Decapsulation ki complete guide.",
+        english: "A complete guide to device interconnection, Intranet vs Internet, LAN/MAN/WAN/CAN/SOHO topologies, communication protocols, TCP/IP layers, and Encapsulation vs Decapsulation."
+      },
+      meta: {
+        author: "Habib",
+        publishedAt: "Oct 31, 2026",
+        readTime: "15 min read",
+        category: "Networking",
+        tags: ["CCNA 200-301", "Networking", "Protocols", "LAN/WAN", "TCP/IP"],
+        likes: 156,
+        views: 1840
+      },
+      featured: true,
+      content: {
+        hinglish: [
+          {
+            heading: "01. Network",
+            blocks: [
+              { type: "heading", value: "Network Kya Hai?" },
+              { type: "bullets", value: [
+                "Devices ka ek fully interconnected group network kehlata hai.",
+                "Dusre words mein, hum network ko networking devices ke interconnection ke roop mein define kar sakte hain, jo data exchange karne ke liye media ki help karta hai."
+              ]},
+              { type: "paragraph", value: "Modern networks mein, users requirements ke basis par different types ke traffic exchange karte hain:" },
+              { type: "bullets", value: [
+                "Data traffic",
+                "Audio traffic",
+                "Video traffic"
+              ]}
+            ]
+          },
+          {
+            heading: "02. Intranet vs Internet",
+            blocks: [
+              { type: "heading", value: "Intranet" },
+              { type: "bullets", value: [
+                "Kisi organization ke internal network ko Intranet kaha jata hai."
+              ]},
+              { type: "heading", value: "Internet" },
+              { type: "bullets", value: [
+                "Kai different networks ka interconnection Internet kehlata hai."
+              ]},
+              { type: "heading", value: "Networking" },
+              { type: "bullets", value: [
+                "Networking, jise computer networking bhi kaha jata hai, ek information system mein shared media par devices ke beech data exchange karne ki practice hai.",
+                "Networking mein sirf network ki designing, construction aur use hi include nahi hota, balki network infrastructure, software aur policies ka management, maintenance aur operation bhi include hota hai."
+              ]}
+            ]
+          },
+          {
+            heading: "03. Network Expectations",
+            blocks: [
+              { type: "heading", value: "Fault Tolerance" },
+              { type: "callout", variant: "info", value: "Network ko hardware aur software failure ke impact ko limit karna chahiye aur failure hone par quickly recover karna chahiye." },
+              { type: "heading", value: "Scalability" },
+              { type: "callout", variant: "success", value: "Network ko existing users ki service ko impact kiye bina naye users aur applications ko quickly support karne ke liye expand hone mein capable hona chahiye." }
+            ]
+          },
+          {
+            heading: "04. Basics of Communication",
+            blocks: [
+              { type: "heading", value: "Communication Pipeline Components" },
+              { type: "bullets", value: [
+                "Message source",
+                "Encoding – Input transducer",
+                "Transmitter – NIC",
+                "Media",
+                "Receiver – NIC",
+                "Decoding – Output transducer",
+                "Message destination"
+              ]}
+            ]
+          },
+          {
+            heading: "05. Network Types – Geographical Area",
+            blocks: [
+              { type: "heading", value: "Geographical Network Classification" },
+              { type: "table", value: [
+                ["Network Types", "Stands for"],
+                ["LAN", "Local Area Network"],
+                ["MAN", "Metropolitan Area Network"],
+                ["WAN", "Wide Area Network"],
+                ["CAN", "Campus Area Network"],
+                ["SAN", "Storage Area Network"],
+                ["SOHO", "Small Office Home Office"],
+                ["Another Terms are also used", "Enterprise Network, Data Center"]
+              ]},
+              { type: "heading", value: "Local Area Network (LAN)" },
+              { type: "bullets", value: [
+                "Ek aisa network jo ek small geographical area ke liye designed hota hai.",
+                "Example ke liye, kisi company ya organization ka ek department."
+              ]},
+              { type: "paragraph", value: "LAN Components are:" },
+              { type: "bullets", value: [
+                "PCs",
+                "NICs (Network Interface Cards)",
+                "Cables & Connectors",
+                "Printers",
+                "Scanners",
+                "Servers"
+              ]},
+              { type: "heading", value: "Metropolitan Area Network (MAN)" },
+              { type: "bullets", value: [
+                "Ek aisa network jo LAN technology ka use karke poore city ko cover karta hai, MAN kehlata hai.",
+                "Yeh LAN ka ek bigger version hai."
+              ]},
+              { type: "paragraph", value: "MAN ke kuch examples-" },
+              { type: "bullets", value: [
+                "A cable operator network",
+                "A local ISP"
+              ]},
+              { type: "heading", value: "Wide Area Network (WAN)" },
+              { type: "bullets", value: [
+                "Ek aisa network jo data (voice, image, aur video information) ke transmission ke liye long-distance cover karta hai, WAN kehlata hai.",
+                "Yeh generally cities aur countries tak span karta hai.",
+                "Example – Internet"
+              ]},
+              { type: "paragraph", value: "WAN components are-" },
+              { type: "bullets", value: [
+                "Routers",
+                "Leased lines",
+                "Broadband connections",
+                "Service providers"
+              ]},
+              { type: "heading", value: "Campus Area Network (CAN)" },
+              { type: "bullets", value: [
+                "Ek aisa network jo campus par users ya employees ko connectivity provide karne ke liye designed hota hai.",
+                "Example – kisi college ya university ka campus.",
+                "Yeh LAN ka ek bigger version hai."
+              ]},
+              { type: "heading", value: "SOHO" },
+              { type: "bullets", value: [
+                "Small Office Home Office – chhoti enterprises aur homes mein network, jahan users ki number kam hoti hai."
+              ]}
+            ]
+          },
+          {
+            heading: "06. Communication Rules & Protocols",
+            blocks: [
+              { type: "heading", value: "Communication Rules" },
+              { type: "bullets", value: [
+                "Communication ke rules ko protocols bhi kaha jata hai."
+              ]},
+              { type: "paragraph", value: "Communication components include:" },
+              { type: "bullets", value: [
+                "Sender and receiver.",
+                "Common language.",
+                "Speed and timing.",
+                "Confirmation requirements."
+              ]},
+              { type: "heading", value: "Protocols – Proprietary vs Standard" },
+              { type: "paragraph", value: "Computers ke andar ya computers ke beech message exchange ke liye rules aur guidelines ka set." },
+              { type: "heading", value: "Proprietary Protocols" },
+              { type: "paragraph", value: "Proprietary protocols ek particular company ke dwara owned aur protected hote hain." },
+              { type: "bullets", value: [
+                "Pros: Typically specific features aur capabilities hoti hain.",
+                "Pros: Unke devices ke saare elements ek-doosre ke compatible hote hain.",
+                "Cons: Specific to a company.",
+                "Cons: Licensing fees."
+              ]},
+              { type: "heading", value: "Standard Protocols" },
+              { type: "paragraph", value: "Aise protocols jo kisi bhi equipment vendor ke wide range of device types mein include kiye ja sakte hain." },
+              { type: "bullets", value: [
+                "Pros: Kisi bhi vendor ke dwara use kiye ja sakte hain.",
+                "Pros: Vendor interoperability.",
+                "Cons: Security issues."
+              ]},
+              { type: "table", value: [
+                ["Standard Body", "Protocols / Standards"],
+                ["IEEE standard", "802.3, 802.11"],
+                ["IETF standard", "IP, TCP, HTTP, FTP"]
+              ]}
+            ]
+          },
+          {
+            heading: "07. Network Models & Encapsulation",
+            blocks: [
+              { type: "heading", value: "What is a Network Model?" },
+              { type: "bullets", value: [
+                "Ek network model different systems ke beech communication accomplish karne ke liye ek design ya architecture ko represent karta hai.",
+                "Network models ko network stacks ya protocol suites bhi kaha jata hai.",
+                "Ek network model layers se bana hota hai.",
+                "Har layer communication process ki specific functionality ko represent karti hai.",
+                "Protocols layers ke andar specified hote hain."
+              ]},
+              { type: "heading", value: "Different Layers and Protocols" },
+              { type: "table", value: [
+                ["Layer", "Protocols"],
+                ["Application", "HTTP, SMTP, RTP, DNS"],
+                ["Transport", "TCP, UDP"],
+                ["Internet", "IP, ICMP"],
+                ["Link", "DSL, SONET, 802.11, Ethernet"]
+              ]},
+              { type: "heading", value: "Encapsulation vs Decapsulation" },
+              { type: "callout", variant: "info", value: "Encapsulation: Kisi particular layer par data ke aas-paas headers aur trailers ke form mein extra information add karne ki process ko encapsulation kehte hain." },
+              { type: "callout", variant: "warning", value: "Decapsulation: Kisi particular layer par data ke aas-paas headers aur trailers ke form mein extra information remove karne ki process ko decapsulation kehte hain." },
+              { type: "simulation", simType: "osi-pdu-simulator", value: "Interactive OSI & TCP/IP Encapsulation / Decapsulation Lab" },
+              { type: "simulation", simType: "connected-dots-lab", value: "ConnectedDots × Packet.School Interactive LAN Observation Lab" }
+            ]
+          }
+        ],
+        english: [
+          {
+            heading: "01. Network",
+            blocks: [
+              { type: "heading", value: "What is a Network?" },
+              { type: "bullets", value: [
+                "A fully interconnected group of devices is called a network.",
+                "In other words, we can define a network as an interconnection of networking devices that helps exchange data over media."
+              ]},
+              { type: "paragraph", value: "In modern networks, users exchange different types of traffic based on requirements:" },
+              { type: "bullets", value: [
+                "Data traffic",
+                "Audio traffic",
+                "Video traffic"
+              ]}
+            ]
+          },
+          {
+            heading: "02. Intranet vs Internet",
+            blocks: [
+              { type: "heading", value: "Intranet" },
+              { type: "bullets", value: [
+                "An organization's internal network is called an Intranet."
+              ]},
+              { type: "heading", value: "Internet" },
+              { type: "bullets", value: [
+                "The interconnection of many different networks is called the Internet."
+              ]},
+              { type: "heading", value: "Networking" },
+              { type: "bullets", value: [
+                "Networking, also known as computer networking, is the practice of exchanging data between devices over shared media in an information system.",
+                "Networking includes not only the design, construction, and use of a network, but also the management, maintenance, and operation of network infrastructure, software, and policies."
+              ]}
+            ]
+          },
+          {
+            heading: "03. Network Expectations",
+            blocks: [
+              { type: "heading", value: "Fault Tolerance" },
+              { type: "callout", variant: "info", value: "A network should limit the impact of hardware and software failures and recover quickly when a failure occurs." },
+              { type: "heading", value: "Scalability" },
+              { type: "callout", variant: "success", value: "A network should be capable of expanding quickly to support new users and applications without impacting the service delivered to existing users." }
+            ]
+          },
+          {
+            heading: "04. Basics of Communication",
+            blocks: [
+              { type: "heading", value: "Communication Pipeline Components" },
+              { type: "bullets", value: [
+                "Message source",
+                "Encoding – Input transducer",
+                "Transmitter – NIC",
+                "Media",
+                "Receiver – NIC",
+                "Decoding – Output transducer",
+                "Message destination"
+              ]}
+            ]
+          },
+          {
+            heading: "05. Network Types – Geographical Area",
+            blocks: [
+              { type: "heading", value: "Geographical Network Classification" },
+              { type: "table", value: [
+                ["Network Types", "Stands for"],
+                ["LAN", "Local Area Network"],
+                ["MAN", "Metropolitan Area Network"],
+                ["WAN", "Wide Area Network"],
+                ["CAN", "Campus Area Network"],
+                ["SAN", "Storage Area Network"],
+                ["SOHO", "Small Office Home Office"],
+                ["Another Terms are also used", "Enterprise Network, Data Center"]
+              ]},
+              { type: "heading", value: "Local Area Network (LAN)" },
+              { type: "bullets", value: [
+                "A network designed for a small geographical area.",
+                "For example, a single department of a company or organization."
+              ]},
+              { type: "paragraph", value: "LAN Components are:" },
+              { type: "bullets", value: [
+                "PCs",
+                "NICs (Network Interface Cards)",
+                "Cables & Connectors",
+                "Printers",
+                "Scanners",
+                "Servers"
+              ]},
+              { type: "heading", value: "Metropolitan Area Network (MAN)" },
+              { type: "bullets", value: [
+                "A network that covers an entire city using LAN technology is called a MAN.",
+                "It is a bigger version of a LAN."
+              ]},
+              { type: "paragraph", value: "Examples of MAN:" },
+              { type: "bullets", value: [
+                "A cable operator network",
+                "A local ISP"
+              ]},
+              { type: "heading", value: "Wide Area Network (WAN)" },
+              { type: "bullets", value: [
+                "A network that covers long distances for the transmission of data (voice, image, and video information) is called a WAN.",
+                "It generally spans across cities and countries.",
+                "Example – Internet"
+              ]},
+              { type: "paragraph", value: "WAN components are:" },
+              { type: "bullets", value: [
+                "Routers",
+                "Leased lines",
+                "Broadband connections",
+                "Service providers"
+              ]},
+              { type: "heading", value: "Campus Area Network (CAN)" },
+              { type: "bullets", value: [
+                "A network designed to provide connectivity to users or employees across a campus.",
+                "Example – a college or university campus.",
+                "It is a bigger version of a LAN."
+              ]},
+              { type: "heading", value: "SOHO" },
+              { type: "bullets", value: [
+                "Small Office Home Office – a network in small enterprises and homes where the number of users is small."
+              ]}
+            ]
+          },
+          {
+            heading: "06. Communication Rules & Protocols",
+            blocks: [
+              { type: "heading", value: "Communication Rules" },
+              { type: "bullets", value: [
+                "The rules of communication are also called protocols."
+              ]},
+              { type: "paragraph", value: "Communication components include:" },
+              { type: "bullets", value: [
+                "Sender and receiver.",
+                "Common language.",
+                "Speed and timing.",
+                "Confirmation requirements."
+              ]},
+              { type: "heading", value: "Protocols – Proprietary vs Standard" },
+              { type: "paragraph", value: "A set of rules and guidelines for exchanging messages within or between computers." },
+              { type: "heading", value: "Proprietary Protocols" },
+              { type: "paragraph", value: "Proprietary protocols are owned and protected by a particular company." },
+              { type: "bullets", value: [
+                "Pros: Typically have specific features and capabilities.",
+                "Pros: All elements of their devices are compatible with each other.",
+                "Cons: Specific to a company.",
+                "Cons: Licensing fees."
+              ]},
+              { type: "heading", value: "Standard Protocols" },
+              { type: "paragraph", value: "Protocols that can be included across a wide range of device types from any equipment vendor." },
+              { type: "bullets", value: [
+                "Pros: Can be used by any vendor.",
+                "Pros: Vendor interoperability.",
+                "Cons: Security issues."
+              ]},
+              { type: "table", value: [
+                ["Standard Body", "Protocols / Standards"],
+                ["IEEE standard", "802.3, 802.11"],
+                ["IETF standard", "IP, TCP, HTTP, FTP"]
+              ]}
+            ]
+          },
+          {
+            heading: "07. Network Models & Encapsulation",
+            blocks: [
+              { type: "heading", value: "What is a Network Model?" },
+              { type: "bullets", value: [
+                "A network model represents a design or architecture to accomplish communication between different systems.",
+                "Network models are also called network stacks or protocol suites.",
+                "A network model is made up of layers.",
+                "Each layer represents specific functionality of the communication process.",
+                "Protocols are specified inside the layers."
+              ]},
+              { type: "heading", value: "Different Layers and Protocols" },
+              { type: "table", value: [
+                ["Layer", "Protocols"],
+                ["Application", "HTTP, SMTP, RTP, DNS"],
+                ["Transport", "TCP, UDP"],
+                ["Internet", "IP, ICMP"],
+                ["Link", "DSL, SONET, 802.11, Ethernet"]
+              ]},
+              { type: "heading", value: "Encapsulation vs Decapsulation" },
+              { type: "callout", variant: "info", value: "Encapsulation: The process of adding extra information in the form of headers and trailers around data at a particular layer." },
+              { type: "callout", variant: "warning", value: "Decapsulation: The process of removing extra information in the form of headers and trailers around data at a particular layer." },
+              { type: "simulation", simType: "osi-pdu-simulator", value: "Interactive OSI & TCP/IP Encapsulation / Decapsulation Lab" },
+              { type: "simulation", simType: "connected-dots-lab", value: "ConnectedDots × Packet.School Interactive LAN Observation Lab" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      id: "ccna-200-301-ch2-networking-models",
+      title: {
+        hinglish: "CCNA 200-301 — Chapter 2: Networking Models",
+        english: "CCNA 200-301 — Chapter 2: Networking Models"
+      },
+      excerpt: {
+        hinglish: "OSI aur TCP/IP models ka history, 7 layers architecture (Physical, Data Link, Network, Transport, Session, Presentation, Application), Cabling, MAC/IP, TCP vs UDP aur Application Layer protocols ki complete guide.",
+        english: "Complete guide to OSI and TCP/IP models, 7-layer architecture (Physical, Data Link, Network, Transport, Session, Presentation, Application), Cabling, MAC/IP, TCP vs UDP, and Application Layer protocols."
+      },
+      meta: {
+        author: "Habib",
+        publishedAt: "Oct 31, 2026",
+        readTime: "35 min read",
+        category: "Networking",
+        tags: ["CCNA 200-301", "OSI Model", "TCP/IP", "MAC & IP", "TCP/UDP", "Protocols"],
+        likes: 178,
+        views: 2150
+      },
+      featured: true,
+      content: {
+        hinglish: [
+          {
+            heading: "01. History of Networking Models",
+            blocks: [
+              { type: "heading", value: "History of Networking Models" },
+              { type: "bullets", value: [
+                "Jab networking ko duniya mein introduce kiya gaya, tab kuch major vendors the jo proprietary models use kar rahe the.",
+                "For example, DEC (Digital Equipment Corporation) ka DEC solution aur IBM ka SNA (System Network Architecture) model, jiska matlab tha ki yeh sirf proprietary systems ke liye hi work karta tha.",
+                "Vendor interoperability ek bada issue tha.",
+                "Is issue ko solve karne ke liye, International Organization for Standardization (ISO) ne OSI (Open Systems Interconnection) reference model develop kiya.",
+                "OSI model ke alawa, DoD USA ne bhi TCP/IP protocol stack develop kiya.",
+                "OSI model ek reference model hai, whereas TCP/IP model ek actual implementation hai jise hum Internet ka use karke data transmit karne ke liye use karte hain."
+              ]}
+            ]
+          },
+          {
+            heading: "02. OSI Model",
+            blocks: [
+              { type: "heading", value: "Open System Interconnection (OSI)" },
+              { type: "bullets", value: [
+                "OSI ka full form Open System Interconnection hai.",
+                "Ise ISO ne late 1980s mein develop kiya tha.",
+                "Ismein 7 layers hoti hain."
+              ]},
+              { type: "heading", value: "Software Layers" },
+              { type: "bullets", value: [
+                "Application Layer",
+                "Presentation Layer",
+                "Session Layer"
+              ]},
+              { type: "heading", value: "Transport Layer" },
+              { type: "callout", variant: "info", value: "Transport Layer — Heart of OSI" },
+              { type: "heading", value: "Hardware Layers" },
+              { type: "bullets", value: [
+                "Network Layer",
+                "Data Link Layer",
+                "Physical Layer"
+              ]}
+            ]
+          },
+          {
+            heading: "03. TCP/IP Model",
+            blocks: [
+              { type: "heading", value: "TCP/IP Network Model" },
+              { type: "bullets", value: [
+                "TCP/IP network model ka naam do major protocols se liya gaya hai, Transmission Control Protocol (TCP) aur Internet Protocol (IP)."
+              ]},
+              { type: "heading", value: "TCP/IP (Old & New) vs OSI Model" },
+              { type: "table", value: [
+                ["4-Layer TCP/IP", "5-Layer TCP/IP", "OSI Model"],
+                ["4. Application Layer", "5. Application Layer", "7. Application Layer"],
+                ["—", "—", "6. Presentation Layer"],
+                ["—", "—", "5. Session Layer"],
+                ["3. Transport Layer", "4. Transport Layer", "4. Transport Layer"],
+                ["2. Internet Layer", "3. Network Layer", "3. Network Layer"],
+                ["1. Link", "2. Data Link Layer", "2. Data Link Layer"],
+                ["—", "1. Physical Layer", "1. Physical Layer"]
+              ]}
+            ]
+          },
+          {
+            heading: "04. Benefits of Layered Approach & PDU",
+            blocks: [
+              { type: "heading", value: "Benefits of Layered Approach" },
+              { type: "bullets", value: [
+                "Ek layer mein hone wale changes ko uske above aur below wale other layers ko affect karne se prevent karta hai.",
+                "Networking functions aur capabilities ko describe karne ke liye ek common language provide karta hai.",
+                "Samajhna easier hota hai."
+              ]},
+              { type: "heading", value: "Same Layer vs Adjacent Layer Interaction" },
+              { type: "bullets", value: [
+                "Same layer interaction different computers ke beech hota hai jab two computers interact karte hain. For example – sender ka network layer receiver ke network layer ke saath interact karega.",
+                "Adjacent layer interaction same computer ke andar hota hai jab data ek layer se another layer (upper to lower aur vice-versa) ko pass kiya jata hai, OSI ya TCP/IP model mein."
+              ]},
+              { type: "heading", value: "PDU – Protocol Data Unit" },
+              { type: "paragraph", value: "Ek particular layer par appropriate header aur trailer ke saath bits ko Protocol Data Unit (PDU) kehte hain." },
+              { type: "table", value: [
+                ["Layer", "Protocol Data Unit (PDU)"],
+                ["Application", "Data"],
+                ["Transport", "Segment"],
+                ["Network", "Packet or Datagram"],
+                ["Data Link", "Frame"],
+                ["Physical", "Bits"]
+              ]},
+              { type: "callout", variant: "info", value: "LH – Link Header | LT – Link Trailer" }
+            ]
+          },
+          {
+            heading: "05. Physical Layer (Layer 1) & Topologies",
+            blocks: [
+              { type: "heading", value: "Physical Layer – Layer 1" },
+              { type: "bullets", value: [
+                "Yeh OSI model ki first layer hai.",
+                "Ismein topology aur hardware consist karte hain."
+              ]},
+              { type: "paragraph", value: "Hardware components-" },
+              { type: "bullets", value: [
+                "Transmission media: Guided - cables | Unguided – wireless",
+                "Connectors",
+                "NIC"
+              ]},
+              { type: "paragraph", value: "Network topology refer karti hai ki aapke network par different devices physically ya logically ek-doosre ke saath kaise arranged hain. Kuch common topologies hain:" },
+              { type: "bullets", value: [
+                "Bus topology",
+                "Star topology",
+                "Ring topology",
+                "Mesh topology"
+              ]},
+              { type: "heading", value: "Types of Topologies" },
+              { type: "bullets", value: [
+                "Bus topology: Nodes ek single cable se connected hote hain jo network ke ek end se doosre end tak ek single direction mein run karti hai.",
+                "Star topology: Network ka har node ek central hub se coaxial, twisted-pair, ya fiber-optic cable ke through directly connected hota hai. Ek server ki tarah act karte hue, yeh central node data transmission ko manage karta hai.",
+                "Ring topology: Nodes ek circle (ya ring) mein arranged hote hain. Data ring network ke through either one direction ya dono directions mein travel kar sakta hai, jahan har device ke exactly two neighbors hote hain.",
+                "Mesh topology: Mesh topology point-to-point connections ka ek elaborate structure hai jahan nodes interconnected hote hain. Mesh networks full ya partial mesh ho sakte hain.",
+                "Tree topology: Tree topology mein nodes kaise connected hain, uske liye parent-child hierarchy hoti hai. Central node network ke liye trunk ki tarah function karta hai, jisme nodes branch-like fashion mein bahar ki taraf extend hote hain."
+              ]},
+              { type: "heading", value: "Physical Layer Functions" },
+              { type: "bullets", value: [
+                "Physical layer OSI reference model ki lowest layer hai.",
+                "Yeh ek computer se doosre computer tak medium par bits ko send aur receive karti hai.",
+                "Yeh medium par bits place karne ke liye electric current aur light modulation ka use karti hai.",
+                "Yeh layer bits ke meaning se concerned nahi hoti aur network ke physical connection ke setup ke saath-saath signals ki transmission aur reception se deal karti hai."
+              ]}
+            ]
+          },
+          {
+            heading: "06. Connection Media – Copper & Coaxial",
+            blocks: [
+              { type: "heading", value: "Connection Media" },
+              { type: "bullets", value: [
+                "Jab data ko devices ke beech share karna hota hai, tab hum un devices ko interconnect karne ke liye kisi medium ka use karte hain.",
+                "Medium ko media/channel/path/cable etc. bhi kaha jata hai.",
+                "Types of media: Guided (wired) | Un-guided (wireless)"
+              ]},
+              { type: "table", value: [
+                ["Guided Media (Wired)", "Unguided Media (Wireless)"],
+                ["Twisted Pair Cable", "Radio Wave"],
+                ["Coaxial Cable", "Microwaves"],
+                ["Optical Fiber Cable", "Infrared"]
+              ]},
+              { type: "heading", value: "Guided Media – Twisted Pair Cable" },
+              { type: "bullets", value: [
+                "A twisted pair cable mein 4 pairs of insulated copper wires hote hain, jo ek-doosre ke saath twisted hote hain aur parallel mein run karte hain.",
+                "Pairs ko crosstalk, yani adjacent pairs se generate hone wale noise, se protection dene ke liye twist kiya jata hai.",
+                "Iska use telephone communications aur most modern Ethernet networks mein hota hai."
+              ]},
+              { type: "heading", value: "Unshielded Twisted Pair (UTP)" },
+              { type: "bullets", value: [
+                "UTP cable 4 pairs of wires se composed hoti hai. UTP cable mein 8 individual copper wires mein se har wire ek insulating material se covered hoti hai."
+              ]},
+              { type: "heading", value: "Shielded Twisted Pair (STP)" },
+              { type: "bullets", value: [
+                "STP cable 4 pairs of wires se composed hoti hai. Wires ki har pair metallic foil mein wrapped hoti hai. Uske baad four pairs of wires ko overall metallic braid ya foil mein wrap kiya jata hai."
+              ]},
+              { type: "heading", value: "Coaxial Cable" },
+              { type: "bullets", value: [
+                "Coaxial cables, commonly coax ke naam se bhi jaane jate hain, metal shielding wale copper cables hote hain jo noise ke against immunity provide karne ke liye designed hote hain."
+              ]},
+              { type: "paragraph", value: "Uses-" },
+              { type: "bullets", value: [
+                "In analog telephone networks.",
+                "In cable TV networks.",
+                "In MAN."
+              ]},
+              { type: "callout", variant: "info", value: "Coaxial Layers: Protective Plastic Cover → Braided Outer Conductor → Inner Insulator → Inner Conducting Core" }
+            ]
+          },
+          {
+            heading: "07. Optical Fiber & Unguided Media",
+            blocks: [
+              { type: "heading", value: "Optical Fiber Cable" },
+              { type: "bullets", value: [
+                "Optical fiber pure glass ka ek bahut thin strand hota hai jo long distances tak light ke liye waveguide ki tarah act karta hai."
+              ]},
+              { type: "paragraph", value: "Fiber optic cable do layers of glass se composed hoti hai:" },
+              { type: "bullets", value: [
+                "The core, jo actual light signal carry karta hai.",
+                "The cladding, jo core ko surround karne wali glass ki ek layer hoti hai."
+              ]},
+              { type: "paragraph", value: "Types of fiber media-" },
+              { type: "bullets", value: [
+                "Single-mode fiber",
+                "Multimode fiber"
+              ]},
+              { type: "heading", value: "Single-Mode vs Multimode" },
+              { type: "heading", value: "Single-Mode" },
+              { type: "bullets", value: [
+                "Light pulses ko ek single path ke along carry karta hai.",
+                "Light source ke roop mein Laser use karta hai.",
+                "Higher installation cost.",
+                "Lower loss aur higher bandwidth.",
+                "60km+ distance cover karta hai.",
+                "Suitable for – WAN, MAN, CAN networks."
+              ]},
+              { type: "heading", value: "Multimode" },
+              { type: "bullets", value: [
+                "Light waves different angles par travel karti hain.",
+                "Light source ke roop mein LED use karta hai.",
+                "Lower installation cost.",
+                "Higher loss aur lower bandwidth.",
+                "Distance up to 2kms.",
+                "Suitable for – LAN, SAN, Datacenter networks."
+              ]},
+              { type: "heading", value: "Unguided Media" },
+              { type: "bullets", value: [
+                "Unguided transmission media information ko ek computer se doosre computer tak transmit karne ke liye physical medium ka use nahi karta.",
+                "Unguided transmission media wire ya cable ki jagah air ko transmission medium ke roop mein use karta hai, isliye ise “wireless transmission media” bhi kaha jata hai."
+              ]}
+            ]
+          },
+          {
+            heading: "08. Connectors, Cable Types & Color Coding",
+            blocks: [
+              { type: "heading", value: "Connectors" },
+              { type: "bullets", value: [
+                "Connector ek aisa device hai jo cabling ke ek segment ko terminate karta hai.",
+                "Connector ek electro-mechanical device hai jiska kaam circuit path ko connect ya disconnect karna hai."
+              ]},
+              { type: "paragraph", value: "Types of connectors-" },
+              { type: "bullets", value: [
+                "RJ 11 - telephone wire ko telephone se connect karne ke liye use hota hai.",
+                "RJ 45 – twisted pair cable ka use karke devices ko computer network mein connect karne ke liye use hota hai.",
+                "Straight Tip & Subscriber Connector – mostly fiber cables mein use hote hain.",
+                "BNC connector for Coaxial cable."
+              ]},
+              { type: "heading", value: "Cable Types and its Uses" },
+              { type: "paragraph", value: "Twisted pair copper cable ke 3 different types hote hain-" },
+              { type: "bullets", value: [
+                "Straight cable",
+                "Cross cable",
+                "Rollover cable"
+              ]},
+              { type: "heading", value: "Color Coding Standards" },
+              { type: "paragraph", value: "IEEE kuch standardization provide karne mein help karta hai. Phir bhi, abhi tak universally accepted standard ya even most industries mein requirement nahi hai. Mainly three-color coding standards in place-" },
+              { type: "bullets", value: [
+                "T-568A",
+                "T-568B",
+                "568B"
+              ]},
+              { type: "heading", value: "Straight Cable and its Use" },
+              { type: "bullets", value: [
+                "Ek straight cable un devices ko connect karne ke liye use ki jati hai jinke connector mein different Tx aur Rx pins hote hain.",
+                "Example – SW-PC, SW-ROUTER, SW-SERVER, etc."
+              ]},
+              { type: "heading", value: "Cross Cable and its Use" },
+              { type: "bullets", value: [
+                "Cross cable un devices ko connect karne ke liye use ki jati hai jinke connector mein same Tx aur Rx pins hote hain.",
+                "Example – PC-PC, ROUTER-ROUTER, ROUTER-PC, SW-SW, etc."
+              ]},
+              { type: "heading", value: "Rollover Cable and its Use" },
+              { type: "bullets", value: [
+                "Ek rollover cable ka use router ke console port ko computer terminal se connect karne ke liye kiya jata hai."
+              ]}
+            ]
+          },
+          {
+            heading: "09. Data Link Layer – Layer 2",
+            blocks: [
+              { type: "heading", value: "Data Link Layer – Layer 2" },
+              { type: "bullets", value: [
+                "Yeh OSI reference model ki 2nd layer hai.",
+                "Yeh common local media par data exchange karne ka means provide karti hai."
+              ]},
+              { type: "paragraph", value: "Common LAN protocols are-" },
+              { type: "bullets", value: [
+                "Ethernet"
+              ]},
+              { type: "paragraph", value: "Common WAN protocols are-" },
+              { type: "bullets", value: [
+                "HDLC (High-level Data Link Control)",
+                "PPP (Point to Point Protocol)",
+                "Frame Relay"
+              ]},
+              { type: "paragraph", value: "Ismein 2 sub-layers hoti hain-" },
+              { type: "bullets", value: [
+                "Media Access Control (MAC)",
+                "Logical Link Control (LLC)"
+              ]},
+              { type: "heading", value: "Functions of Data Link Layer" },
+              { type: "paragraph", value: "Data Link layer ke three main functions hain-" },
+              { type: "bullets", value: [
+                "Physical Addressing – MAC sub-layer dwara perform kiya jata hai.",
+                "Framing - MAC sub-layer dwara perform kiya jata hai.",
+                "Error detection - LLC sub-layer dwara perform kiya jata hai."
+              ]},
+              { type: "heading", value: "Physical Addressing (MAC)" },
+              { type: "bullets", value: [
+                "MAC sub-layer physical addressing provide karti hai.",
+                "Physical addressing ek technique hai jisse source aur destination MAC ka pata lagaya jata hai.",
+                "MAC address ko hardware/physical/ethernet/bia address ke naam se bhi jana jata hai.",
+                "MAC address 48 bits ya 6 Bytes ka address hota hai jo 12 hexadecimal digits mein expressed hota hai.",
+                "MAC ka first half (24 bits) address “OUI – Organization Unique Identifier” kehlata hai. Ise IEEE assign karta hai.",
+                "MAC ka second half (24 bits) “Vendor assigned” kehlata hai. Ise us vendor dwara allocate kiya jata hai jisne NIC manufacture kiya hai."
+              ]},
+              { type: "heading", value: "Framing (MAC)" },
+              { type: "bullets", value: [
+                "Framing Layer 2 ki process hai jo bits ko bytes aur bytes ko frame mein, aur vice-versa convert karti hai.",
+                "Data link layer par data ko Frame kaha jata hai."
+              ]},
+              { type: "heading", value: "Error Detection (LLC)" },
+              { type: "bullets", value: [
+                "Logical Link Control, L2 trailer field mein stored Frame Checksum value ka use karke error detecting provide karta hai.",
+                "FCS value ko ek mathematical algorithm ka use karke calculate kiya jata hai jise Cyclic Redundancy Check (CRC) kaha jata hai."
+              ]},
+              { type: "heading", value: "Maximum Transmission Unit (MTU)" },
+              { type: "callout", variant: "info", value: "MTU maximum amount of data hai jo ek single frame carry kar sakta hai." },
+              { type: "heading", value: "Transmission Types" },
+              { type: "bullets", value: [
+                "Simplex transmission – one way and one way only. Example – TV broadcasting, Platform announcement, etc.",
+                "Half-duplex transmission – Either way but not simultaneously. Example – Ethernet Hubs, Walkie-talkie, etc.",
+                "Full-duplex transmission: Both ways at the same time. Example – Two-way street, Ethernet switches."
+              ]}
+            ]
+          },
+          {
+            heading: "10. Network Layer – Layer 3",
+            blocks: [
+              { type: "heading", value: "Network Layer – Layer 3" },
+              { type: "bullets", value: [
+                "Ise TCP/IP protocol stack mein Internet layer ke naam se bhi jana jata hai.",
+                "Network layer bilkul postal service ki tarah kaam karti hai. Jaise postal service hamare homes ko unique addressing provide karti hai, waise hi network layer bhi same way mein function karti hai.",
+                "Network layer network se connected machines ko ek unique address provide karne mein help karti hai."
+              ]},
+              { type: "heading", value: "Network Layer Functions" },
+              { type: "paragraph", value: "Network/Internet layer ke main functions hain-" },
+              { type: "bullets", value: [
+                "IP Addressing",
+                "Routing",
+                "Path Determination"
+              ]},
+              { type: "heading", value: "IP Addressing" },
+              { type: "bullets", value: [
+                "IP addressing ek scheme hai jo hume determine karne mein enable karti hai ki source IP kya hai aur destination IP address kya hai.",
+                "IP address ek logical address hai jo ek computer network mein machines ko ek-doosre ke saath communicate karne mein enable karta hai."
+              ]},
+              { type: "heading", value: "Routing" },
+              { type: "bullets", value: [
+                "Routing destination IP address ke basis par ek network se doosre network tak packet exchange karne ki process hai.",
+                "Routing ek Layer 3 process hai."
+              ]},
+              { type: "heading", value: "Path Determination" },
+              { type: "bullets", value: [
+                "Yeh destination ke liye ek valid next hop select karne ki process hai."
+              ]}
+            ]
+          },
+          {
+            heading: "11. Transport Layer – Layer 4 (Part 1: Ports & Connections)",
+            blocks: [
+              { type: "heading", value: "Transport Layer – Layer 4" },
+              { type: "bullets", value: [
+                "Yeh do devices ke beech end-to-end connectivity provide karti hai, taaki woh successfully data send aur receive kar saken."
+              ]},
+              { type: "paragraph", value: "Yeh two types of protocols ka use karti hai-" },
+              { type: "bullets", value: [
+                "Connection-Oriented protocols: Yeh woh protocols hain jo ek device se doosre device tak guaranteed data delivery provide karte hain. Example – Transmission Control Protocol (TCP).",
+                "Connectionless protocols: Yeh woh protocols hain jo ek device se doosre device tak data delivery ki guarantee provide nahi karte. Example – User Datagram Protocol (UDP)."
+              ]},
+              { type: "heading", value: "Transport Layer Functions" },
+              { type: "bullets", value: [
+                "Segmentation",
+                "Multiplexing",
+                "Connection establishment",
+                "Windowing",
+                "Ordered data transfer",
+                "Flow control",
+                "Error recovery"
+              ]},
+              { type: "heading", value: "Segmentation" },
+              { type: "bullets", value: [
+                "Data ko smaller chunks mein break karna segmentation kehlata hai."
+              ]},
+              { type: "heading", value: "Multiplexing" },
+              { type: "bullets", value: [
+                "Multiplexing ek service hai jo ek machine ko multiple logical connections ke liye common physical connection share karne ke enable karti hai.",
+                "Yeh TCP aur UDP port numbers ka use karke two different applications ke data ko separate karti hai."
+              ]},
+              { type: "heading", value: "Port Numbers & Ranges" },
+              { type: "bullets", value: [
+                "TCP aur UDP protocols information ko upper layers tak pass karne ke liye port numbers ya sockets ka use karte hain.",
+                "The Internet Assigned Numbers Authority (IANA) port numbers assign karti hai."
+              ]},
+              { type: "table", value: [
+                ["Category", "Range"],
+                ["Well known ports", "0-1023"],
+                ["Registered ports", "1024-49151"],
+                ["Private ports", "49152-65535"]
+              ]},
+              { type: "heading", value: "Connection Establishment" },
+              { type: "bullets", value: [
+                "Connection establishment do devices ke beech kisi bhi data transmission se pehle source port aur destination port determine karne ki process hai.",
+                "Connection establishment mein, woh window size bhi determine karte hain jo flow control ke liye use kiya jayega."
+              ]},
+              { type: "heading", value: "TCP 3 Way Handshake & 4 Way Termination" },
+              { type: "bullets", value: [
+                "TCP 3 Way Handshake: Data send hone se pehle, TCP ek logical connection establish karta hai.",
+                "TCP 4 Way Termination: Jab data transfer complete ho jata hai, connection terminate kar diya jata hai."
+              ]}
+            ]
+          },
+          {
+            heading: "12. Transport Layer – Layer 4 (Part 2: Flow Control, Windowing & TCP vs UDP)",
+            blocks: [
+              { type: "heading", value: "Error Recovery" },
+              { type: "bullets", value: [
+                "TCP reliable data delivery ke liye sequence numbers aur acknowledgment numbers ka use karta hai.",
+                "SEQ aur ACK ka use error recovery ke liye bhi kiya jata hai, jab kuch data segments lost ho jate hain."
+              ]},
+              { type: "heading", value: "Flow Control" },
+              { type: "bullets", value: [
+                "TCP data ke flow control ke liye Windowing aur Buffering ka use karta hai.",
+                "Flow control ensure karta hai ki ye buffers connection jitna data handle kar sakta hai, usse zyada data receive na karein."
+              ]},
+              { type: "heading", value: "Ordered Data Transfer" },
+              { type: "bullets", value: [
+                "Receiving device data ko usi sequence mein re-arrange karta hai jis sequence mein woh sender ke paas available tha. Is function ko ordered data transfer kaha jata hai."
+              ]},
+              { type: "heading", value: "Windowing" },
+              { type: "bullets", value: [
+                "Windowing TCP mein window size negotiate karne ke liye use ki jane wali technique hai.",
+                "Window size ka matlab hai ki receiver se kisi acknowledgment ki expectation ke bina kitne bytes of data send kiye jayenge.",
+                "Dusre words mein, yeh specify karta hai ki receiving host ki TCP layer currently kitne bytes of data receive karne ke liye prepared hai.",
+                "Har TCP segment mein 3-way handshake se starting karke included hota hai.",
+                "TCP ek full-duplex service hai, isliye client aur server apne sizes specify karte hain.",
+                "Window size ek constant value nahi hoti. Yeh time to time change hoti rehti hai. Is behavior ko Dynamic Windowing kaha jata hai."
+              ]},
+              { type: "heading", value: "TCP vs UDP" },
+              { type: "table", value: [
+                ["TCP", "UDP"],
+                ["Reliable delivery", "Unreliable delivery"],
+                ["Error recovery", "No error recovery"],
+                ["Flow control", "No flow control"],
+                ["Congestion control", "No congestion control"],
+                ["Ordered delivery", "No ordered delivery"],
+                ["Connection establishment", "No handshaking"],
+                ["20 Bytes overhead", "8 bytes overhead"]
+              ]},
+              { type: "heading", value: "UDP Working" },
+              { type: "callout", variant: "warning", value: "UDP ke case mein koi connection establishment nahi hota." }
+            ]
+          },
+          {
+            heading: "13. Session Layer (Layer 5) & Presentation Layer (Layer 6)",
+            blocks: [
+              { type: "heading", value: "Session Layer – Layer 5" },
+              { type: "bullets", value: [
+                "Session layer source aur destination applications ke beech dialogues create aur maintain karne ke liye responsible hoti hai."
+              ]},
+              { type: "paragraph", value: "Yeh information ke exchange ko handle karti hai:" },
+              { type: "bullets", value: [
+                "Initiate dialogs",
+                "Keep them active",
+                "Aisi sessions ko restart karna jo long period tak idle ya disrupted rahi hain."
+              ]},
+              { type: "heading", value: "Presentation Layer – Layer 6" },
+              { type: "bullets", value: [
+                "Presentation layer data ko us form mein convert karti hai jise application accept kar sake."
+              ]},
+              { type: "paragraph", value: "Presentation layer ke three primary functions hain-" },
+              { type: "bullets", value: [
+                "Encoding and decoding",
+                "Compression",
+                "Encryption"
+              ]}
+            ]
+          },
+          {
+            heading: "14. Application Layer – Layer 7 & Protocols",
+            blocks: [
+              { type: "heading", value: "Application Layer – Layer 7" },
+              { type: "bullets", value: [
+                "Application layer system par run ho rahe software ko services provide karti hai."
+              ]},
+              { type: "paragraph", value: "Application layers par use hone wale kuch major protocols hain-" },
+              { type: "bullets", value: [
+                "DNS, HTTP, HTTPS, DHCP, FTP, SMTP, TELNET, SSH, POP, IMAP, NTP, SNMP"
+              ]},
+              { type: "heading", value: "Domain Name System (DNS)" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo name se IP aur IP se name ke name resolution ke liye use hota hai.",
+                "Yeh TCP/UDP port no 53 use karta hai."
+              ]},
+              { type: "heading", value: "HyperText Transfer Protocol (HTTP)" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo insecure manner mein web browsing ke liye use hota hai.",
+                "Yeh TCP port no 80 use karta hai."
+              ]},
+              { type: "heading", value: "Hyper Text Transfer Protocol Secure (HTTPS)" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo secure manner mein web browsing ke liye use hota hai.",
+                "Yeh TCP port no 443 use karta hai."
+              ]},
+              { type: "heading", value: "Dynamic Host Configuration Protocol (DHCP)" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo client machines ko dynamically IP address, subnet mask, default gateway, DNS server IP address, etc. provide karta hai.",
+                "Yeh UDP port no 67,68 use karta hai."
+              ]},
+              { type: "heading", value: "File Transfer Protocol (FTP)" },
+              { type: "bullets", value: [
+                "Yeh ek application layer protocol hai jo files ko send aur receive karne ke liye use hota hai.",
+                "Yeh TCP port no 20 (data) / 21 (control) use karta hai."
+              ]},
+              { type: "heading", value: "Trivial File Transfer Protocol (TFTP)" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo file server se files ko unreliably send aur receive karne ke liye use hota hai.",
+                "Yeh UDP port no 69 use karta hai."
+              ]},
+              { type: "heading", value: "Simple Mail Transfer Protocol (SMTP)" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo mail servers ke beech mails send karne ke liye use hota hai.",
+                "Yeh TCP port no 25 use karta hai."
+              ]},
+              { type: "heading", value: "Post Office Protocol (POP)" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo email clients dwara email servers se mail receive karne ke liye use hota hai.",
+                "Yeh TCP port no 109/110 use karta hai."
+              ]},
+              { type: "heading", value: "Internet Message Access Protocol (IMAP)" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo POP protocol ka replacement hai.",
+                "Yeh TCP port no 143 use karta hai."
+              ]},
+              { type: "heading", value: "Telnet" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo CLI-based devices ka remote access insecure way mein obtain karne ke liye use hota hai.",
+                "Yeh TCP port no 23 use karta hai."
+              ]},
+              { type: "heading", value: "Secure Shell (SSH)" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo CLI based devices ka remote access securely obtain karne ke liye use hota hai.",
+                "Yeh TCP port no 22 use karta hai."
+              ]},
+              { type: "heading", value: "Network Time Protocol (NTP)" },
+              { type: "bullets", value: [
+                "Ek application layer protocol jo routers, switches, etc. jaise network devices ke beech clock ko sync karne ke liye use hota hai.",
+                "Yeh UDP port no 123 use karta hai."
+              ]},
+              { type: "heading", value: "Simple Network Management Protocol (SNMP)" },
+              { type: "bullets", value: [
+                "Yeh network management ke liye ek popular protocol hai.",
+                "Yeh UDP port no 161,162 use karta hai.",
+                "SNMPv3 ke case mein, yeh UDP Port no 10161,10162 use karta hai."
+              ]},
+              { type: "simulation", simType: "packet-flow-sim", scenario: "tcp-handshake", value: "Interactive TCP 3-Way Handshake & Protocol State Simulator" }
+            ]
+          }
+        ],
+        english: [
+          {
+            heading: "01. History of Networking Models",
+            blocks: [
+              { type: "heading", value: "History of Networking Models" },
+              { type: "bullets", value: [
+                "When networking was first introduced to the world, a few major vendors were using proprietary models.",
+                "For example, DEC's (Digital Equipment Corporation) DECnet solution and IBM's SNA (Systems Network Architecture) model, which meant they only worked for proprietary systems.",
+                "Vendor interoperability was a major issue.",
+                "To solve this issue, the International Organization for Standardization (ISO) developed the OSI (Open Systems Interconnection) reference model.",
+                "In addition to the OSI model, the US Department of Defense (DoD) also developed the TCP/IP protocol stack.",
+                "The OSI model is a reference model, whereas the TCP/IP model is an actual implementation that we use to transmit data over the Internet."
+              ]}
+            ]
+          },
+          {
+            heading: "02. OSI Model",
+            blocks: [
+              { type: "heading", value: "Open Systems Interconnection (OSI)" },
+              { type: "bullets", value: [
+                "The full form of OSI is Open Systems Interconnection.",
+                "It was developed by ISO in the late 1980s.",
+                "It consists of 7 layers."
+              ]},
+              { type: "heading", value: "Software Layers" },
+              { type: "bullets", value: [
+                "Application Layer",
+                "Presentation Layer",
+                "Session Layer"
+              ]},
+              { type: "heading", value: "Transport Layer" },
+              { type: "callout", variant: "info", value: "Transport Layer — Heart of OSI" },
+              { type: "heading", value: "Hardware Layers" },
+              { type: "bullets", value: [
+                "Network Layer",
+                "Data Link Layer",
+                "Physical Layer"
+              ]}
+            ]
+          },
+          {
+            heading: "03. TCP/IP Model",
+            blocks: [
+              { type: "heading", value: "TCP/IP Network Model" },
+              { type: "bullets", value: [
+                "The TCP/IP network model takes its name from two major protocols: Transmission Control Protocol (TCP) and Internet Protocol (IP)."
+              ]},
+              { type: "heading", value: "TCP/IP (Old & New) vs OSI Model" },
+              { type: "table", value: [
+                ["4-Layer TCP/IP", "5-Layer TCP/IP", "OSI Model"],
+                ["4. Application Layer", "5. Application Layer", "7. Application Layer"],
+                ["—", "—", "6. Presentation Layer"],
+                ["—", "—", "5. Session Layer"],
+                ["3. Transport Layer", "4. Transport Layer", "4. Transport Layer"],
+                ["2. Internet Layer", "3. Network Layer", "3. Network Layer"],
+                ["1. Link", "2. Data Link Layer", "2. Data Link Layer"],
+                ["—", "1. Physical Layer", "1. Physical Layer"]
+              ]}
+            ]
+          },
+          {
+            heading: "04. Benefits of Layered Approach & PDU",
+            blocks: [
+              { type: "heading", value: "Benefits of Layered Approach" },
+              { type: "bullets", value: [
+                "Prevents changes in one layer from affecting other layers above and below it.",
+                "Provides a common language to describe networking functions and capabilities.",
+                "Easier to understand."
+              ]},
+              { type: "heading", value: "Same Layer vs Adjacent Layer Interaction" },
+              { type: "bullets", value: [
+                "Same-layer interaction occurs between different computers when two computers communicate. For example, the sender's network layer interacts with the receiver's network layer.",
+                "Adjacent-layer interaction occurs within the same computer when data is passed from one layer to another (upper to lower and vice-versa) in the OSI or TCP/IP model."
+              ]},
+              { type: "heading", value: "PDU – Protocol Data Unit" },
+              { type: "paragraph", value: "The bits along with the appropriate header and trailer at a particular layer are called a Protocol Data Unit (PDU)." },
+              { type: "table", value: [
+                ["Layer", "Protocol Data Unit (PDU)"],
+                ["Application", "Data"],
+                ["Transport", "Segment"],
+                ["Network", "Packet or Datagram"],
+                ["Data Link", "Frame"],
+                ["Physical", "Bits"]
+              ]},
+              { type: "callout", variant: "info", value: "LH – Link Header | LT – Link Trailer" }
+            ]
+          },
+          {
+            heading: "05. Physical Layer (Layer 1) & Topologies",
+            blocks: [
+              { type: "heading", value: "Physical Layer – Layer 1" },
+              { type: "bullets", value: [
+                "This is the first layer of the OSI model.",
+                "It consists of topology and hardware."
+              ]},
+              { type: "paragraph", value: "Hardware components:" },
+              { type: "bullets", value: [
+                "Transmission media: Guided - cables | Unguided – wireless",
+                "Connectors",
+                "NIC"
+              ]},
+              { type: "paragraph", value: "Network topology refers to how different devices on your network are physically or logically arranged with respect to each other. Some common topologies are:" },
+              { type: "bullets", value: [
+                "Bus topology",
+                "Star topology",
+                "Ring topology",
+                "Mesh topology"
+              ]},
+              { type: "heading", value: "Types of Topologies" },
+              { type: "bullets", value: [
+                "Bus topology: Nodes are connected to a single cable that runs in a single direction from one end of the network to the other.",
+                "Star topology: Every node on the network is directly connected to a central hub via coaxial, twisted-pair, or fiber-optic cable. Acting like a server, this central node manages data transmission.",
+                "Ring topology: Nodes are arranged in a circle (or ring). Data can travel through the ring network in either one direction or both directions, with each device having exactly two neighbors.",
+                "Mesh topology: Mesh topology is an elaborate structure of point-to-point connections where nodes are interconnected. Mesh networks can be full or partial mesh.",
+                "Tree topology: Tree topology has a parent-child hierarchy for how nodes are connected. The central node functions as a trunk for the network, with nodes extending outward in a branch-like fashion."
+              ]},
+              { type: "heading", value: "Physical Layer Functions" },
+              { type: "bullets", value: [
+                "The physical layer is the lowest layer of the OSI reference model.",
+                "It sends and receives bits over the medium from one computer to another.",
+                "It uses electric current and light modulation to place bits onto the medium.",
+                "This layer is not concerned with the meaning of the bits and deals with the setup of the physical network connection as well as the transmission and reception of signals."
+              ]}
+            ]
+          },
+          {
+            heading: "06. Connection Media – Copper & Coaxial",
+            blocks: [
+              { type: "heading", value: "Connection Media" },
+              { type: "bullets", value: [
+                "When data needs to be shared between devices, we use a medium to interconnect those devices.",
+                "The medium is also called media, channel, path, cable, etc.",
+                "Types of media: Guided (wired) | Unguided (wireless)"
+              ]},
+              { type: "table", value: [
+                ["Guided Media (Wired)", "Unguided Media (Wireless)"],
+                ["Twisted Pair Cable", "Radio Wave"],
+                ["Coaxial Cable", "Microwaves"],
+                ["Optical Fiber Cable", "Infrared"]
+              ]},
+              { type: "heading", value: "Guided Media – Twisted Pair Cable" },
+              { type: "bullets", value: [
+                "A twisted pair cable contains 4 pairs of insulated copper wires twisted around each other and running in parallel.",
+                "The pairs are twisted to provide protection against crosstalk, which is noise generated by adjacent pairs.",
+                "It is used in telephone communications and most modern Ethernet networks."
+              ]},
+              { type: "heading", value: "Unshielded Twisted Pair (UTP)" },
+              { type: "bullets", value: [
+                "UTP cable is composed of 4 pairs of wires. Each of the 8 individual copper wires in a UTP cable is covered by an insulating material."
+              ]},
+              { type: "heading", value: "Shielded Twisted Pair (STP)" },
+              { type: "bullets", value: [
+                "STP cable is composed of 4 pairs of wires. Each pair of wires is wrapped in metallic foil, and then all four pairs are wrapped in an overall metallic braid or foil."
+              ]},
+              { type: "heading", value: "Coaxial Cable" },
+              { type: "bullets", value: [
+                "Coaxial cables, commonly known as coax, are copper cables with metal shielding designed to provide immunity against noise."
+              ]},
+              { type: "paragraph", value: "Uses:" },
+              { type: "bullets", value: [
+                "In analog telephone networks.",
+                "In cable TV networks.",
+                "In MAN."
+              ]},
+              { type: "callout", variant: "info", value: "Coaxial Layers: Protective Plastic Cover → Braided Outer Conductor → Inner Insulator → Inner Conducting Core" }
+            ]
+          },
+          {
+            heading: "07. Optical Fiber & Unguided Media",
+            blocks: [
+              { type: "heading", value: "Optical Fiber Cable" },
+              { type: "bullets", value: [
+                "Optical fiber is a very thin strand of pure glass that acts as a waveguide for light over long distances."
+              ]},
+              { type: "paragraph", value: "A fiber optic cable is composed of two layers of glass:" },
+              { type: "bullets", value: [
+                "The core, which carries the actual light signal.",
+                "The cladding, which is a layer of glass surrounding the core."
+              ]},
+              { type: "paragraph", value: "Types of fiber media:" },
+              { type: "bullets", value: [
+                "Single-mode fiber",
+                "Multimode fiber"
+              ]},
+              { type: "heading", value: "Single-Mode vs Multimode" },
+              { type: "heading", value: "Single-Mode" },
+              { type: "bullets", value: [
+                "Carries light pulses along a single path.",
+                "Uses a Laser as the light source.",
+                "Higher installation cost.",
+                "Lower loss and higher bandwidth.",
+                "Covers 60km+ distance.",
+                "Suitable for – WAN, MAN, CAN networks."
+              ]},
+              { type: "heading", value: "Multimode" },
+              { type: "bullets", value: [
+                "Light waves travel at different angles.",
+                "Uses an LED as the light source.",
+                "Lower installation cost.",
+                "Higher loss and lower bandwidth.",
+                "Distance up to 2km.",
+                "Suitable for – LAN, SAN, Datacenter networks."
+              ]},
+              { type: "heading", value: "Unguided Media" },
+              { type: "bullets", value: [
+                "Unguided transmission media does not use a physical medium to transmit information from one computer to another.",
+                "Unguided transmission media uses air instead of wire or cable as the transmission medium, which is why it is also called “wireless transmission media”."
+              ]}
+            ]
+          },
+          {
+            heading: "08. Connectors, Cable Types & Color Coding",
+            blocks: [
+              { type: "heading", value: "Connectors" },
+              { type: "bullets", value: [
+                "A connector is a device that terminates a segment of cabling.",
+                "A connector is an electro-mechanical device whose job is to connect or disconnect a circuit path."
+              ]},
+              { type: "paragraph", value: "Types of connectors:" },
+              { type: "bullets", value: [
+                "RJ 11 - used to connect a telephone wire to a telephone.",
+                "RJ 45 – used to connect devices in a computer network using twisted pair cable.",
+                "Straight Tip & Subscriber Connector – mostly used in fiber cables.",
+                "BNC connector for Coaxial cable."
+              ]},
+              { type: "heading", value: "Cable Types and its Uses" },
+              { type: "paragraph", value: "There are 3 different types of twisted pair copper cables:" },
+              { type: "bullets", value: [
+                "Straight cable",
+                "Cross cable",
+                "Rollover cable"
+              ]},
+              { type: "heading", value: "Color Coding Standards" },
+              { type: "paragraph", value: "IEEE helps provide some standardization. Even so, there is still no universally accepted standard or requirement across most industries. Mainly three color coding standards are in place:" },
+              { type: "bullets", value: [
+                "T-568A",
+                "T-568B",
+                "568B"
+              ]},
+              { type: "heading", value: "Straight Cable and its Use" },
+              { type: "bullets", value: [
+                "A straight cable is used to connect devices that have different Tx and Rx pins in their connectors.",
+                "Example – SW-PC, SW-ROUTER, SW-SERVER, etc."
+              ]},
+              { type: "heading", value: "Cross Cable and its Use" },
+              { type: "bullets", value: [
+                "A cross cable is used to connect devices that have the same Tx and Rx pins in their connectors.",
+                "Example – PC-PC, ROUTER-ROUTER, ROUTER-PC, SW-SW, etc."
+              ]},
+              { type: "heading", value: "Rollover Cable and its Use" },
+              { type: "bullets", value: [
+                "A rollover cable is used to connect a router's console port to a computer terminal."
+              ]}
+            ]
+          },
+          {
+            heading: "09. Data Link Layer – Layer 2",
+            blocks: [
+              { type: "heading", value: "Data Link Layer – Layer 2" },
+              { type: "bullets", value: [
+                "This is the 2nd layer of the OSI reference model.",
+                "It provides the means to exchange data over common local media."
+              ]},
+              { type: "paragraph", value: "Common LAN protocols are:" },
+              { type: "bullets", value: [
+                "Ethernet"
+              ]},
+              { type: "paragraph", value: "Common WAN protocols are:" },
+              { type: "bullets", value: [
+                "HDLC (High-level Data Link Control)",
+                "PPP (Point to Point Protocol)",
+                "Frame Relay"
+              ]},
+              { type: "paragraph", value: "It consists of 2 sub-layers:" },
+              { type: "bullets", value: [
+                "Media Access Control (MAC)",
+                "Logical Link Control (LLC)"
+              ]},
+              { type: "heading", value: "Functions of Data Link Layer" },
+              { type: "paragraph", value: "The three main functions of the Data Link layer are:" },
+              { type: "bullets", value: [
+                "Physical Addressing – performed by the MAC sub-layer.",
+                "Framing – performed by the MAC sub-layer.",
+                "Error detection – performed by the LLC sub-layer."
+              ]},
+              { type: "heading", value: "Physical Addressing (MAC)" },
+              { type: "bullets", value: [
+                "The MAC sub-layer provides physical addressing.",
+                "Physical addressing is a technique used to identify the source and destination MAC addresses.",
+                "A MAC address is also known as a hardware, physical, Ethernet, or BIA (burned-in) address.",
+                "A MAC address is a 48-bit or 6-Byte address expressed as 12 hexadecimal digits.",
+                "The first half (24 bits) of a MAC address is called the “OUI – Organizationally Unique Identifier”. It is assigned by the IEEE.",
+                "The second half (24 bits) is “Vendor assigned”. It is allocated by the vendor that manufactured the NIC."
+              ]},
+              { type: "heading", value: "Framing (MAC)" },
+              { type: "bullets", value: [
+                "Framing is the Layer 2 process that converts bits into bytes and bytes into frames, and vice-versa.",
+                "At the Data Link layer, data is called a Frame."
+              ]},
+              { type: "heading", value: "Error Detection (LLC)" },
+              { type: "bullets", value: [
+                "Logical Link Control provides error detection using the Frame Check Sequence (FCS) value stored in the L2 trailer field.",
+                "The FCS value is calculated using a mathematical algorithm called Cyclic Redundancy Check (CRC)."
+              ]},
+              { type: "heading", value: "Maximum Transmission Unit (MTU)" },
+              { type: "callout", variant: "info", value: "MTU is the maximum amount of data that a single frame can carry." },
+              { type: "heading", value: "Transmission Types" },
+              { type: "bullets", value: [
+                "Simplex transmission – one way and one way only. Example – TV broadcasting, Platform announcement, etc.",
+                "Half-duplex transmission – Either way, but not simultaneously. Example – Ethernet Hubs, Walkie-talkie, etc.",
+                "Full-duplex transmission – Both ways at the same time. Example – Two-way street, Ethernet switches."
+              ]}
+            ]
+          },
+          {
+            heading: "10. Network Layer – Layer 3",
+            blocks: [
+              { type: "heading", value: "Network Layer – Layer 3" },
+              { type: "bullets", value: [
+                "It is also known as the Internet layer in the TCP/IP protocol stack.",
+                "The Network layer works just like the postal service. Just as the postal service provides unique addressing to our homes, the network layer functions in the same way.",
+                "The Network layer helps provide a unique address to machines connected to the network."
+              ]},
+              { type: "heading", value: "Network Layer Functions" },
+              { type: "paragraph", value: "The main functions of the Network/Internet layer are:" },
+              { type: "bullets", value: [
+                "IP Addressing",
+                "Routing",
+                "Path Determination"
+              ]},
+              { type: "heading", value: "IP Addressing" },
+              { type: "bullets", value: [
+                "IP addressing is a scheme that enables us to determine the source IP address and the destination IP address.",
+                "An IP address is a logical address that enables machines in a computer network to communicate with each other."
+              ]},
+              { type: "heading", value: "Routing" },
+              { type: "bullets", value: [
+                "Routing is the process of exchanging packets from one network to another based on the destination IP address.",
+                "Routing is a Layer 3 process."
+              ]},
+              { type: "heading", value: "Path Determination" },
+              { type: "bullets", value: [
+                "It is the process of selecting a valid next hop for the destination."
+              ]}
+            ]
+          },
+          {
+            heading: "11. Transport Layer – Layer 4 (Part 1: Ports & Connections)",
+            blocks: [
+              { type: "heading", value: "Transport Layer – Layer 4" },
+              { type: "bullets", value: [
+                "It provides end-to-end connectivity between two devices so they can successfully send and receive data."
+              ]},
+              { type: "paragraph", value: "It uses two types of protocols:" },
+              { type: "bullets", value: [
+                "Connection-Oriented protocols: Protocols that provide guaranteed data delivery from one device to another. Example – Transmission Control Protocol (TCP).",
+                "Connectionless protocols: Protocols that do not guarantee data delivery from one device to another. Example – User Datagram Protocol (UDP)."
+              ]},
+              { type: "heading", value: "Transport Layer Functions" },
+              { type: "bullets", value: [
+                "Segmentation",
+                "Multiplexing",
+                "Connection establishment",
+                "Windowing",
+                "Ordered data transfer",
+                "Flow control",
+                "Error recovery"
+              ]},
+              { type: "heading", value: "Segmentation" },
+              { type: "bullets", value: [
+                "Breaking data into smaller chunks is called segmentation."
+              ]},
+              { type: "heading", value: "Multiplexing" },
+              { type: "bullets", value: [
+                "Multiplexing is a service that enables a machine to share a common physical connection for multiple logical connections.",
+                "It separates data from two different applications using TCP and UDP port numbers."
+              ]},
+              { type: "heading", value: "Port Numbers & Ranges" },
+              { type: "bullets", value: [
+                "TCP and UDP protocols use port numbers or sockets to pass information to upper layers.",
+                "The Internet Assigned Numbers Authority (IANA) assigns port numbers."
+              ]},
+              { type: "table", value: [
+                ["Category", "Range"],
+                ["Well known ports", "0-1023"],
+                ["Registered ports", "1024-49151"],
+                ["Private ports", "49152-65535"]
+              ]},
+              { type: "heading", value: "Connection Establishment" },
+              { type: "bullets", value: [
+                "Connection establishment is the process of determining the source port and destination port before any data transmission between two devices.",
+                "During connection establishment, they also determine the window size that will be used for flow control."
+              ]},
+              { type: "heading", value: "TCP 3 Way Handshake & 4 Way Termination" },
+              { type: "bullets", value: [
+                "TCP 3 Way Handshake: Before data is sent, TCP establishes a logical connection.",
+                "TCP 4 Way Termination: When data transfer is complete, the connection is terminated."
+              ]}
+            ]
+          },
+          {
+            heading: "12. Transport Layer – Layer 4 (Part 2: Flow Control, Windowing & TCP vs UDP)",
+            blocks: [
+              { type: "heading", value: "Error Recovery" },
+              { type: "bullets", value: [
+                "TCP uses sequence numbers and acknowledgment numbers for reliable data delivery.",
+                "SEQ and ACK are also used for error recovery when some data segments are lost."
+              ]},
+              { type: "heading", value: "Flow Control" },
+              { type: "bullets", value: [
+                "TCP uses Windowing and Buffering for data flow control.",
+                "Flow control ensures that these buffers do not receive more data than the connection can handle."
+              ]},
+              { type: "heading", value: "Ordered Data Transfer" },
+              { type: "bullets", value: [
+                "The receiving device re-arranges data into the exact sequence in which it was available at the sender. This function is called ordered data transfer."
+              ]},
+              { type: "heading", value: "Windowing" },
+              { type: "bullets", value: [
+                "Windowing is the technique used in TCP to negotiate the window size.",
+                "Window size means how many bytes of data will be sent without expecting an acknowledgment from the receiver.",
+                "In other words, it specifies how many bytes of data the receiving host's TCP layer is currently prepared to receive.",
+                "It is included in every TCP segment starting from the 3-way handshake.",
+                "TCP is a full-duplex service, so both client and server specify their own window sizes.",
+                "Window size is not a constant value. It changes from time to time. This behavior is called Dynamic Windowing."
+              ]},
+              { type: "heading", value: "TCP vs UDP" },
+              { type: "table", value: [
+                ["TCP", "UDP"],
+                ["Reliable delivery", "Unreliable delivery"],
+                ["Error recovery", "No error recovery"],
+                ["Flow control", "No flow control"],
+                ["Congestion control", "No congestion control"],
+                ["Ordered delivery", "No ordered delivery"],
+                ["Connection establishment", "No handshaking"],
+                ["20 Bytes overhead", "8 bytes overhead"]
+              ]},
+              { type: "heading", value: "UDP Working" },
+              { type: "callout", variant: "warning", value: "In the case of UDP, there is no connection establishment." }
+            ]
+          },
+          {
+            heading: "13. Session Layer (Layer 5) & Presentation Layer (Layer 6)",
+            blocks: [
+              { type: "heading", value: "Session Layer – Layer 5" },
+              { type: "bullets", value: [
+                "The Session layer is responsible for creating and maintaining dialogues between source and destination applications."
+              ]},
+              { type: "paragraph", value: "It handles the exchange of information to:" },
+              { type: "bullets", value: [
+                "Initiate dialogs",
+                "Keep them active",
+                "Restart sessions that have been idle or disrupted for a long period."
+              ]},
+              { type: "heading", value: "Presentation Layer – Layer 6" },
+              { type: "bullets", value: [
+                "The Presentation layer converts data into a form that the application can accept."
+              ]},
+              { type: "paragraph", value: "The three primary functions of the Presentation layer are:" },
+              { type: "bullets", value: [
+                "Encoding and decoding",
+                "Compression",
+                "Encryption"
+              ]}
+            ]
+          },
+          {
+            heading: "14. Application Layer – Layer 7 & Protocols",
+            blocks: [
+              { type: "heading", value: "Application Layer – Layer 7" },
+              { type: "bullets", value: [
+                "The Application layer provides services to the software running on a system."
+              ]},
+              { type: "paragraph", value: "Some major protocols used at the Application layer are:" },
+              { type: "bullets", value: [
+                "DNS, HTTP, HTTPS, DHCP, FTP, SMTP, TELNET, SSH, POP, IMAP, NTP, SNMP"
+              ]},
+              { type: "heading", value: "Domain Name System (DNS)" },
+              { type: "bullets", value: [
+                "An application layer protocol used for name resolution from name to IP and IP to name.",
+                "It uses TCP/UDP port no 53."
+              ]},
+              { type: "heading", value: "HyperText Transfer Protocol (HTTP)" },
+              { type: "bullets", value: [
+                "An application layer protocol used for web browsing in an insecure manner.",
+                "It uses TCP port no 80."
+              ]},
+              { type: "heading", value: "Hyper Text Transfer Protocol Secure (HTTPS)" },
+              { type: "bullets", value: [
+                "An application layer protocol used for web browsing in a secure manner.",
+                "It uses TCP port no 443."
+              ]},
+              { type: "heading", value: "Dynamic Host Configuration Protocol (DHCP)" },
+              { type: "bullets", value: [
+                "An application layer protocol that dynamically provides client machines with an IP address, subnet mask, default gateway, DNS server IP address, etc.",
+                "It uses UDP port no 67, 68."
+              ]},
+              { type: "heading", value: "File Transfer Protocol (FTP)" },
+              { type: "bullets", value: [
+                "An application layer protocol used to send and receive files.",
+                "It uses TCP port no 20 (data) / 21 (control)."
+              ]},
+              { type: "heading", value: "Trivial File Transfer Protocol (TFTP)" },
+              { type: "bullets", value: [
+                "An application layer protocol used to unreliably send and receive files from a file server.",
+                "It uses UDP port no 69."
+              ]},
+              { type: "heading", value: "Simple Mail Transfer Protocol (SMTP)" },
+              { type: "bullets", value: [
+                "An application layer protocol used to send emails between mail servers.",
+                "It uses TCP port no 25."
+              ]},
+              { type: "heading", value: "Post Office Protocol (POP)" },
+              { type: "bullets", value: [
+                "An application layer protocol used by email clients to receive mail from email servers.",
+                "It uses TCP port no 109/110."
+              ]},
+              { type: "heading", value: "Internet Message Access Protocol (IMAP)" },
+              { type: "bullets", value: [
+                "An application layer protocol that is a replacement for the POP protocol.",
+                "It uses TCP port no 143."
+              ]},
+              { type: "heading", value: "Telnet" },
+              { type: "bullets", value: [
+                "An application layer protocol used to obtain remote access to CLI-based devices in an insecure way.",
+                "It uses TCP port no 23."
+              ]},
+              { type: "heading", value: "Secure Shell (SSH)" },
+              { type: "bullets", value: [
+                "An application layer protocol used to securely obtain remote access to CLI-based devices.",
+                "It uses TCP port no 22."
+              ]},
+              { type: "heading", value: "Network Time Protocol (NTP)" },
+              { type: "bullets", value: [
+                "An application layer protocol used to synchronize clocks across network devices such as routers, switches, etc.",
+                "It uses UDP port no 123."
+              ]},
+              { type: "heading", value: "Simple Network Management Protocol (SNMP)" },
+              { type: "bullets", value: [
+                "A popular protocol for network management.",
+                "It uses UDP port no 161, 162.",
+                "In the case of SNMPv3, it uses UDP port no 10161, 10162."
+              ]},
+              { type: "simulation", simType: "packet-flow-sim", scenario: "tcp-handshake", value: "Interactive TCP 3-Way Handshake & Protocol State Simulator" }
+            ]
+          }
+        ]
+      }
+    },
     {
       id: "cmd-basics",
       title: {

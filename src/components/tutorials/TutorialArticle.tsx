@@ -1,17 +1,39 @@
-import { ArticleSection } from '@/types/tutorial';
+import { ArticleSection, Language } from '@/types/tutorial';
 import { BlockRenderer } from './BlockRenderer';
 import { motion } from 'motion/react';
 
+export type TutorialViewFilter = "all" | "interactive" | "scenarios" | "sandbox";
+
 interface TutorialArticleProps {
   sections: ArticleSection[];
+  language?: Language;
+  viewFilter?: TutorialViewFilter;
 }
 
-export function TutorialArticle({ sections }: TutorialArticleProps) {
+export function TutorialArticle({
+  sections,
+  language = "hinglish",
+  viewFilter = "all"
+}: TutorialArticleProps) {
+
   return (
     <div className="space-y-24">
       {sections.map((section, idx) => {
         const sectionId = section.heading.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
-        
+        const rawBlocks = section.blocks || [
+          ...((section as { text?: string }).text ? [{ type: "paragraph" as const, value: (section as { text?: string }).text }] : []),
+          ...((section as { code?: string }).code ? [{ type: "code" as const, value: (section as { code?: string }).code }] : [])
+        ];
+
+        const filteredBlocks =
+          viewFilter === "interactive"
+            ? rawBlocks.filter((b) => b.type === "interactive" || b.type === "simulation")
+            : viewFilter === "scenarios"
+            ? rawBlocks.filter((b) => b.type === "scenario" || b.type === "callout")
+            : rawBlocks;
+
+        if (filteredBlocks.length === 0) return null;
+
         return (
           <motion.section 
             key={idx} 
@@ -27,9 +49,9 @@ export function TutorialArticle({ sections }: TutorialArticleProps) {
             </h2>
             
             <div className="space-y-4">
-              {section.blocks.map((block, bIdx) => (
+              {filteredBlocks.map((block, bIdx) => (
                 <div key={bIdx}>
-                  <BlockRenderer block={block} />
+                  <BlockRenderer block={block} language={language} />
                 </div>
               ))}
             </div>

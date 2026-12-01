@@ -1,13 +1,12 @@
 import { motion, AnimatePresence } from "motion/react";
-import { X, ArrowLeft, Languages, User, Sparkles, Bookmark, Share2, Heart } from "lucide-react";
+import { X, ArrowLeft, Sparkles, Heart, Cpu, Briefcase, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TutorialShell } from "./TutorialLayout";
 import { TableOfContents } from "./TableOfContents";
 import { TutorialHero } from "./TutorialHero";
-import { TutorialArticle } from "./TutorialArticle";
+import { TutorialArticle, TutorialViewFilter } from "./TutorialArticle";
 import { useState, useEffect } from "react";
 import { Article, Language } from "@/types/tutorial";
-import { usePersistedLanguage } from "@/hooks/usePersistedLanguage";
 
 interface TutorialModalProps {
   article: Article;
@@ -15,11 +14,24 @@ interface TutorialModalProps {
   onClose: () => void;
   language: Language;
   onLanguageToggle: () => void;
+  initialFilter?: TutorialViewFilter;
 }
 
-export function TutorialModal({ article, isOpen, onClose, language, onLanguageToggle }: TutorialModalProps) {
+export function TutorialModal({
+  article,
+  isOpen,
+  onClose,
+  language,
+  onLanguageToggle,
+  initialFilter = "all"
+}: TutorialModalProps) {
   const [likes, setLikes] = useState(0);
   const [hasLiked, setHasLiked] = useState(false);
+  const [viewFilter, setViewFilter] = useState<TutorialViewFilter>(initialFilter);
+
+  useEffect(() => {
+    setViewFilter(initialFilter);
+  }, [initialFilter, article]);
 
   useEffect(() => {
     if (isOpen && article) {
@@ -40,11 +52,19 @@ export function TutorialModal({ article, isOpen, onClose, language, onLanguageTo
     }
   };
 
-  const tocItems = article?.content?.[language]?.map((section) => ({
+  const sections = article?.content?.[language] || [];
+  const hasInteractive = sections.some((s) =>
+    s.blocks?.some((b) => b.type === "interactive" || b.type === "simulation")
+  );
+  const hasScenarios = sections.some((s) => s.blocks?.some((b) => b.type === "scenario"));
+  const isNetworkingOrSystems =
+    article?.meta?.category === "Networking" || article?.meta?.category === "Systems";
+
+  const tocItems = sections.map((section) => ({
     id: section.heading.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, ''),
     title: section.heading,
     level: 2
-  })) || [];
+  }));
 
   return (
     <AnimatePresence>
@@ -157,7 +177,10 @@ export function TutorialModal({ article, isOpen, onClose, language, onLanguageTo
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.5, ease: "easeOut" }}
               >
-                <TutorialArticle sections={article.content[language]} />
+                <TutorialArticle
+                  sections={article.content[language]}
+                  language={language}
+                />
               </motion.div>
 
               {/* Footer Appreciation & Navigation */}

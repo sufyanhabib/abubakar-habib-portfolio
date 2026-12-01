@@ -9,7 +9,18 @@ export type BlockType =
   | "table" 
   | "callout" 
   | "terminal"
-  | "blockquote";
+  | "blockquote"
+  | "simulation"
+  | "interactive"
+  | "scenario";
+
+export interface ScenarioData {
+  title: string;
+  role: string;
+  context: string;
+  steps: string[];
+  takeaway: string;
+}
 
 export interface ContentBlock {
   type: BlockType;
@@ -20,6 +31,10 @@ export interface ContentBlock {
   language?: string;
   variant?: "info" | "warning" | "error" | "success";
   author?: string;
+  simType?: "osi-pdu-simulator" | "subnet-vlsm-lab" | "ios-cli-lab" | "packet-flow-sim" | "connected-dots-lab";
+  simId?: string;
+  scenario?: string;
+  scenarioData?: ScenarioData;
 }
 
 export interface ArticleSection {

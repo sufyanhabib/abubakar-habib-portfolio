@@ -4,6 +4,7 @@ import { Github, Linkedin, Mail, Codepen, ArrowRight, Download } from "lucide-re
 import { portfolioData } from "@/data/portfolio";
 import { useRef, Suspense, lazy } from "react";
 import { useSound } from "@/components/SoundProvider";
+import { DitherVectorCanvas } from "@/components/DitherVectorCanvas";
 
 const LazyHeroGlobe = lazy(() => import("@/components/HeroGlobe").then(m => ({ default: m.HeroGlobe })));
 
@@ -32,7 +33,7 @@ export function Hero() {
       className="relative min-h-screen flex items-center pt-24 pb-12 px-6 md:px-12 lg:px-24 overflow-hidden bg-background transition-colors duration-700"
     >
       {/* Premium Background System */}
-      <div className="absolute inset-0 z-0 text-foreground">
+      <div className="absolute inset-0 z-0 text-foreground pointer-events-none">
         {/* Layered Radial Glows - Dark Mode */}
         <motion.div 
           style={{ y: shouldReduceMotion ? 0 : y1 }}
@@ -75,7 +76,7 @@ export function Hero() {
         <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
 
         {/* Organic Layered Divider */}
-        <div className="absolute bottom-0 left-0 right-0 h-[25vh] z-10 pointer-events-none">
+        <div className="absolute bottom-0 left-0 right-0 h-[25vh] z-0 pointer-events-none">
           <svg 
             viewBox="0 0 1440 320" 
             className="absolute bottom-0 w-full h-full"
@@ -90,7 +91,23 @@ export function Hero() {
         </div>
       </div>
 
-      <div className="relative z-20 container-responsive grid grid-cols-1 lg:grid-cols-2 gap-12 items-center py-8 lg:py-0">
+      {/* Interactive Dot-Matrix Dither Vector Engine mounted directly at z-[5] with no CSS mask */}
+      <DitherVectorCanvas
+        dotSize={3.0}
+        dotSpacing={18}
+        ditherAlgorithm="bayer"
+        preset="network-mesh"
+        showControls={true}
+        className="absolute inset-0 w-full h-full z-[5] pointer-events-none"
+      />
+
+      {/* Subtle Left-Side Radial Vignette behind Hero Typography (keeps 3D globe & right-side dots bright) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[6] bg-[radial-gradient(ellipse_62%_78%_at_24%_50%,hsl(var(--background)/0.92)_0%,hsl(var(--background)/0.72)_45%,transparent_80%)]"
+      />
+
+      <div className="relative z-10 container-responsive grid grid-cols-1 lg:grid-cols-2 gap-12 items-center py-8 lg:py-0">
         <motion.div
           style={{ 
             opacity: shouldReduceMotion ? 1 : contentOpacity,
@@ -99,13 +116,14 @@ export function Hero() {
           initial={{ opacity: 0, x: -30 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-          className="text-center lg:text-left order-2 lg:order-1"
+          className="relative isolate text-center lg:text-left order-2 lg:order-1"
         >
+
           <motion.h1 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3, duration: 0.8 }}
-            className="text-fluid-h1 font-display font-bold tracking-tighter mb-6 md:mb-8"
+            className="text-fluid-h1 font-display font-bold tracking-tighter mb-6 md:mb-8 drop-shadow-[0_4px_20px_hsl(var(--background))]"
           >
             <span className="text-tricolor animate-gradient-x inline-block">
               {identity.name}
@@ -116,7 +134,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4, duration: 0.8 }}
-            className="text-lg sm:text-xl md:text-2xl font-display font-medium text-foreground/70 mb-4 max-w-xl mx-auto lg:mx-0 leading-relaxed"
+            className="text-lg sm:text-xl md:text-2xl font-display font-semibold text-foreground/95 mb-4 max-w-xl mx-auto lg:mx-0 leading-relaxed drop-shadow-[0_2px_12px_hsl(var(--background))]"
           >
             {identity.title}
           </motion.h2>
@@ -125,17 +143,19 @@ export function Hero() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.45 }}
-            className="text-primary font-mono text-[10px] md:text-xs tracking-[0.3em] uppercase mb-10 opacity-80 flex items-center justify-center lg:justify-start gap-3"
+            className="text-primary font-mono font-semibold text-[10px] md:text-xs tracking-[0.28em] uppercase mb-10 flex items-center justify-center lg:justify-start gap-3"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            Available for new opportunities
+            <span className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-background/85 backdrop-blur-md border border-primary/30 shadow-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+              Available for new opportunities
+            </span>
           </motion.p>
 
           <motion.p 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5, duration: 0.8 }}
-            className="text-base md:text-lg text-muted-foreground max-w-lg mx-auto lg:mx-0 mb-12 leading-relaxed font-light"
+            className="text-base md:text-lg text-foreground/85 dark:text-slate-200/95 max-w-lg mx-auto lg:mx-0 mb-12 leading-relaxed font-normal drop-shadow-[0_2px_12px_hsl(var(--background))]"
           >
             {identity.valueProp}
           </motion.p>
@@ -151,7 +171,7 @@ export function Hero() {
                 View Projects <ArrowRight className="ml-2 h-4 w-4" />
               </a>
             </Button>
-            <Button size="xl" variant="outline" className="w-full sm:w-auto rounded-full px-10 border-foreground/20 hover:bg-foreground/5 transition-all duration-300" asChild>
+            <Button size="xl" variant="outline" className="w-full sm:w-auto rounded-full px-10 bg-background/80 backdrop-blur-md border-foreground/30 text-foreground hover:bg-background/95 transition-all duration-300 shadow-md" asChild>
               <a href="#contact">Contact Me</a>
             </Button>
           </motion.div>
@@ -167,21 +187,21 @@ export function Hero() {
               { icon: Linkedin, href: identity.linkedin, label: "LinkedIn" },
               { icon: Codepen, href: identity.codepen, label: "CodePen" },
               { icon: Mail, href: `mailto:${identity.email}`, label: "Email" }
-            ].map((social, i) => (
+            ].map((social) => (
               <motion.a
                 key={social.label}
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 whileHover={{ y: -4 }}
-                className="group relative flex items-center justify-center w-12 h-12 rounded-full bg-foreground/[0.03] border border-foreground/10 hover:border-primary/50 hover:bg-primary/5 transition-all duration-500"
+                className="group relative flex items-center justify-center w-12 h-12 rounded-full bg-background/80 backdrop-blur-md border border-foreground/20 hover:border-primary/60 hover:bg-primary/10 shadow-md transition-all duration-500"
               >
-                <social.icon className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors duration-300" />
+                <social.icon className="h-5 w-5 text-foreground/80 group-hover:text-primary transition-colors duration-300" />
                 
                 {/* Premium Glow Effect */}
                 <div className="absolute inset-0 rounded-full bg-primary/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                 
-                {/* Tooltip-like label (optional, but adds to premium feel) */}
+                {/* Tooltip-like label */}
                 <span className="absolute -top-10 scale-0 group-hover:scale-100 transition-all duration-300 bg-foreground text-background text-[10px] font-mono px-2 py-1 rounded uppercase tracking-widest pointer-events-none">
                   {social.label}
                 </span>

@@ -309,7 +309,7 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
                           key={j}
                           className="flex items-start gap-3 text-xs sm:text-sm text-muted-foreground/90 leading-relaxed"
                         >
-                          <div className="h-1.5 w-1.5 rounded-full bg-[#FF9933]/60 mt-2 shrink-0 shadow-[0_0_10px_#FF9933]" />
+                          <div className="h-1.5 w-1.5 rounded-full bg-[#FF9933] shadow-[0_0_10px_#FF9933] mt-2 shrink-0" />
                           <span>{achievement}</span>
                         </li>
                       ))}
@@ -345,9 +345,10 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
             className="relative w-16 h-16 sm:w-20 sm:h-20 bg-background border-2 border-[#138808] rounded-3xl flex items-center justify-center shadow-[0_0_22px_rgba(19,136,8,0.18)] group-hover/qbox:shadow-[0_0_40px_rgba(19,136,8,0.45)] active:scale-95 transition-all duration-500"
           >
             <HelpCircle className="h-8 w-8 sm:h-10 sm:w-10 text-[#138808]" />
-            <div className="absolute -top-1 -right-1">
-              <div className="h-3.5 w-3.5 bg-[#138808] rounded-full animate-ping" />
-            </div>
+            <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#138808] opacity-75" />
+              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#138808]" />
+            </span>
           </div>
           <div className="mt-3 text-center">
             <p className="text-[11px] sm:text-[12px] font-mono uppercase tracking-[0.4em] text-[#138808] font-bold">

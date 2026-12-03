@@ -23,19 +23,24 @@ export function Footer() {
             { icon: Linkedin, href: identity.linkedin, label: "LinkedIn" },
             { icon: Codepen, href: identity.codepen, label: "CodePen" },
             { icon: Mail, href: `mailto:${identity.email}`, label: "Email" }
-          ].map((social) => (
-            <motion.a
-              key={social.label}
-              href={social.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              whileHover={{ y: -4 }}
-              className="group relative flex items-center justify-center w-10 h-10 rounded-full bg-foreground/[0.03] border border-foreground/10 hover:border-primary/50 hover:bg-primary/5 transition-all duration-500"
-            >
-              <social.icon className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors duration-300" />
-              <div className="absolute inset-0 rounded-full bg-primary/20 blur-lg opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-            </motion.a>
-          ))}
+          ].map((social) => {
+            const isPlaceholder = !social.href || social.href === "#";
+            return (
+              <motion.a
+                key={social.label}
+                href={social.href}
+                target={isPlaceholder ? undefined : "_blank"}
+                rel={isPlaceholder ? undefined : "noopener noreferrer"}
+                aria-disabled={isPlaceholder ? true : undefined}
+                onClick={isPlaceholder ? (e) => e.preventDefault() : undefined}
+                whileHover={{ y: -3 }}
+                className="group relative flex items-center justify-center w-10 h-10 rounded-full bg-foreground/[0.03] border border-foreground/10 hover:border-primary/50 hover:bg-primary/5 transition-all duration-300"
+                aria-label={social.label}
+              >
+                <social.icon className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors duration-300" />
+              </motion.a>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap justify-center items-center gap-6 sm:gap-8 text-xs sm:text-sm font-medium text-muted-foreground order-2 lg:order-3">

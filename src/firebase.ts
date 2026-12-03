@@ -1,0 +1,149 @@
+import { initializeApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import {
+  doc,
+  type Firestore,
+  type FirestoreSettings,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+} from 'firebase/firestore';
+import firebaseConfig from '../firebase-applet-config.json';
+
+export const app = initializeApp(firebaseConfig);
+
+function createFirestoreInstance(): Firestore {
+  const settings: FirestoreSettings = {
+    experimentalForceLongPolling: true,
+    experimentalLongPollingOptions: {
+      timeoutSeconds: 15,
+    },
+  };
+
+  try {
+    return initializeFirestore(app, settings, firebaseConfig.firestoreDatabaseId);
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createFirestoreInstance();
+export const auth = getAuth(app);
+export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export const BOOTSTRAP_ADMIN_EMAIL = 'sufyanhabib80@gmail.com';
+
+// Validation constants synced verbatim with firebase-blueprint.json & firestore.rules
+export const BLUEPRINT_LIMITS = {
+  id: {
+    minLength: 1,
+    maxLength: 128,
+    pattern: /^[a-zA-Z0-9_\-]+$/,
+  },
+  email: {
+    minLength: 3,
+    maxLength: 254,
+    pattern: /^[^@\s]+@[^@\s]+\.[^@\s]+$/,
+  },
+  userProfile: {
+    displayNameMin: 1,
+    displayNameMax: 100,
+    photoURLMax: 500,
+  },
+  contactMessage: {
+    senderNameMin: 2,
+    senderNameMax: 100,
+    messageMin: 10,
+    messageMax: 2000,
+    statuses: ['new', 'read', 'archived'] as const,
+  },
+  articleStats: {
+    maxCounter: 100000000,
+  },
+  articleComment: {
+    authorNameMin: 1,
+    authorNameMax: 100,
+    authorPhotoURLMax: 500,
+    contentMin: 2,
+    contentMax: 1000,
+  },
+} as const;
+
+export type ContactMessageStatus = (typeof BLUEPRINT_LIMITS.contactMessage.statuses)[number];
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+async function testConnection(attempt = 1) {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      if (attempt < 2) {
+        setTimeout(() => {
+          void testConnection(attempt + 1);
+        }, 3000);
+        return;
+      }
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  setTimeout(() => {
+    void testConnection();
+  }, 1500);
+} else {
+  void testConnection();
+}

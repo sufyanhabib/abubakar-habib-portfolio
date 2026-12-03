@@ -84,7 +84,7 @@ export const STORY_SECTIONS = [
     content: "A summary of the most demanding engagements. These S-rank missions required the full breadth of the technical scroll, often involving Cross-Village collaboration under high-stakes conditions.",
     missions: [
       { title: "Project: Global Nexus", rank: "S-Rank", description: "Architected a real-time communication platform for 1M+ active shinobi using high-speed WebSocket jitsu." },
-      { title: "Scroll of Infinite Scroll", rank: "A-Rank", description: "Developed a virtualized list component capable of rendering 100k+ data nodes without performance lag." },
+      { title: "Scroll of Infinite Scroll", rank: "A-Rank", description: "Built a virtualized list component that keeps long scrollable datasets responsive using windowing." },
       { title: "Operation: Dark Mode Siege", rank: "B-Rank", description: "Refactored legacy UI systems into modern, design-token driven architectures." }
     ],
     image: SHINOBI_IMAGES.sections.news

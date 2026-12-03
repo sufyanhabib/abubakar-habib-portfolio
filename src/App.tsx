@@ -8,6 +8,8 @@ import { Articles } from "@/sections/Articles";
 import { Contact } from "@/sections/Contact";
 import { Footer } from "@/sections/Footer";
 import { SoundProvider } from "@/components/SoundProvider";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { FirebaseProvider } from "@/components/FirebaseProvider";
 import { NinjaProfilePage } from "@/pages/NinjaProfilePage";
 import { useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
@@ -49,16 +51,20 @@ function Portfolio() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="never">
-      <SoundProvider>
-        <BrowserRouter>
-          <ScrollToTop />
-          <Routes>
-            <Route path="/" element={<Portfolio />} />
-            <Route path="/dossier" element={<NinjaProfilePage />} />
-          </Routes>
-        </BrowserRouter>
-      </SoundProvider>
-    </MotionConfig>
+    <ErrorBoundary>
+      <FirebaseProvider>
+        <MotionConfig reducedMotion="never">
+          <SoundProvider>
+            <BrowserRouter>
+              <ScrollToTop />
+              <Routes>
+                <Route path="/" element={<Portfolio />} />
+                <Route path="/dossier" element={<NinjaProfilePage />} />
+              </Routes>
+            </BrowserRouter>
+          </SoundProvider>
+        </MotionConfig>
+      </FirebaseProvider>
+    </ErrorBoundary>
   );
 }

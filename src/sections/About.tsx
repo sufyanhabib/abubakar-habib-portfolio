@@ -1,131 +1,141 @@
-import { Section } from "@/components/Section";
 import { portfolioData } from "@/data/portfolio";
 import { SHINOBI_IMAGES } from "@/constants/assetRegistry";
 import { motion } from "motion/react";
-import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
-import { ExternalLink } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Suspense, lazy } from "react";
 
-const LazyLocationCard = lazy(() => import("@/components/LocationCard").then(m => ({ default: m.LocationCard })));
+const LazyLocationCard = lazy(() =>
+  import("@/components/LocationCard").then((m) => ({ default: m.LocationCard }))
+);
 
 export function About() {
   const { about } = portfolioData;
-  
-  // Split story into narrative blocks
-  const storyBlocks = about.story.split('\n\n').filter(Boolean);
-  
-  const labels = ["The Foundation", "The Practical Path", "The Transition", "Current Focus"];
+  const storyBlocks = about.story.split("\n\n").filter(Boolean);
+  const labels = ["01. The Foundation", "02. The Practical Path", "03. The Transition", "04. Current Focus"];
 
   return (
-    <section id="about" data-section-id="about" className="relative overflow-hidden bg-background pt-32 pb-24 border-y border-border/5 scroll-mt-24">
-      <div className="container-responsive space-y-20 lg:space-y-32 relative z-10">
+    <section
+      id="about"
+      data-section-id="about"
+      className="relative bg-background pt-32 pb-24 border-y border-foreground/5 scroll-mt-24"
+    >
+      <div className="container-responsive space-y-24 lg:space-y-32 relative z-10">
         {/* Top Section: Narrative Storytelling */}
         <div className="space-y-16">
-          <div className="space-y-4 max-w-4xl">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="flex items-center gap-3"
-            >
-              <div className="h-px w-8 bg-primary/40" />
-              <span className="text-primary font-mono text-[10px] uppercase tracking-[0.3em]">The Narrative</span>
-            </motion.div>
+          <div className="space-y-4 max-w-3xl">
+            <div className="flex items-center gap-4">
+              <div className="h-[1px] w-12 bg-primary/40" />
+              <span className="text-xs font-mono uppercase tracking-[0.3em] text-muted-foreground font-semibold">
+                The Narrative
+              </span>
+            </div>
             <h2 className="text-fluid-h2 font-display font-bold tracking-tight">
               Bridging the gap between <br className="hidden sm:block" />
               <span className="text-muted-foreground">systems and interfaces.</span>
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-24 items-start">
-            <div className="lg:col-span-7 space-y-10 relative">
-              {/* Manga Fade Texture */}
-              <div className="absolute -inset-10 bg-[radial-gradient(circle,rgba(0,0,0,0.05)_1px,transparent_1px)] bg-[size:20px_20px] opacity-20 pointer-events-none" />
-              
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+            <div className="lg:col-span-7 space-y-10">
               {storyBlocks.map((block, i) => (
                 <motion.div
                   key={i}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.6, delay: i * 0.1 }}
-                  className="group relative pl-8 border-l-2 border-border/20 hover:border-primary transition-colors duration-500"
+                  transition={{ duration: 0.6, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative pl-6 sm:pl-8 border-l-2 border-primary/20 hover:border-primary/60 transition-colors duration-300"
                 >
-                  <div className="absolute -left-[7px] top-0 h-3 w-3 rounded-sm rotate-45 bg-border group-hover:bg-primary transition-colors duration-500 shadow-[0_0_10px_rgba(0,0,0,0)] group-hover:shadow-primary/50" />
-                  <span className="block text-[10px] font-mono uppercase tracking-widest text-primary/60 mb-3 group-hover:text-primary transition-colors">
-                    {labels[i] || "Chapter"}
+                  <div className="absolute -left-[6px] top-1.5 w-2.5 h-2.5 bg-background border-2 border-primary rotate-45" />
+                  <span className="block text-xs font-mono uppercase tracking-[0.2em] text-primary mb-2 font-semibold">
+                    {labels[i] || `0${i + 1}. Chapter`}
                   </span>
-                  <p className="text-lg sm:text-xl leading-relaxed text-muted-foreground font-light group-hover:text-foreground transition-colors duration-500">
+                  <p className="text-base sm:text-lg leading-relaxed text-muted-foreground font-light">
                     {block}
                   </p>
                 </motion.div>
               ))}
 
-              {/* Enhanced Dossier Link: Shinobi Directive UI */}
+              {/* Archived Shinobi Dossier Link Card */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.4 }}
-                className="pt-8"
+                transition={{ duration: 0.6, delay: 0.25 }}
+                className="pt-4"
               >
-                <Link 
-                  to="/dossier" 
-                  target="_blank" 
+                <Link
+                  to="/dossier"
+                  target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative block p-6 sm:p-8 bg-secondary/5 border-2 border-dashed border-border/50 hover:border-primary hover:bg-primary/[0.02] transition-all duration-500 rounded-2xl overflow-hidden"
+                  className="group relative block p-6 sm:p-8 rounded-2xl bg-foreground/[0.02] hover:bg-foreground/[0.04] border border-dashed border-emerald-500/40 hover:border-emerald-400 transition-all duration-500 overflow-hidden"
                 >
-                  {/* Reimagined Card Background */}
-                  <div className="absolute inset-x-0 bottom-0 top-0 pointer-events-none opacity-[0.03] group-hover:opacity-[0.08] transition-opacity duration-700">
-                    <img 
-                      src={SHINOBI_IMAGES.ornaments.ornament5} 
-                      className="absolute -right-10 -bottom-10 w-64 grayscale rotate-12 group-hover:rotate-0 transition-transform duration-700" 
-                      alt="" 
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 opacity-[0.04] group-hover:opacity-[0.09] transition-opacity duration-500"
+                  >
+                    <img
+                      src={SHINOBI_IMAGES.ornaments.ornament5}
+                      className="absolute -right-10 -bottom-10 w-56 grayscale rotate-12 group-hover:rotate-6 transition-transform duration-700"
+                      alt=""
                     />
                   </div>
 
-                  <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                  
-                  <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                  <div className="relative z-10 flex items-center justify-between gap-6">
                     <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-                        <span className="text-[10px] font-mono text-primary uppercase tracking-[0.4em]">Classified Directive</span>
+                      <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.25em] text-emerald-500">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                        <span>Classified Alternate View</span>
                       </div>
-                      <h4 className="text-2xl sm:text-3xl font-display font-black text-foreground uppercase italic -skew-x-6">Archived Shinobi Dossier</h4>
+                      <h4 className="text-xl sm:text-2xl font-display font-black uppercase italic -skew-x-6 tracking-tight text-foreground group-hover:text-emerald-400 transition-colors">
+                        Archived Shinobi Dossier
+                      </h4>
+                      <div className="flex items-center gap-3 text-[11px] font-mono text-muted-foreground">
+                        <span>Status: Open archive</span>
+                        <span className="opacity-40">//</span>
+                        <span>Custom Cursor Physics</span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-4">
-                      <div className="text-right hidden sm:block">
-                        <p className="text-[10px] font-mono text-muted-foreground uppercase">Status</p>
-                        <p className="text-xs font-mono font-bold text-primary uppercase">Active_Link</p>
-                      </div>
-                      <div className="p-4 rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform">
-                        <ExternalLink className="w-6 h-6" />
-                      </div>
+                    <div className="h-12 w-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">
+                      <ArrowUpRight className="w-5 h-5" />
                     </div>
                   </div>
                 </Link>
               </motion.div>
             </div>
 
-            <div className="lg:col-span-5 lg:sticky lg:top-32 space-y-8">
-              <motion.div 
-                initial={{ opacity: 0, scale: 0.95 }}
-                whileInView={{ opacity: 1, scale: 1 }}
+            <div className="lg:col-span-5 lg:sticky lg:top-28">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                className="p-6 sm:p-8 rounded-[2rem] bg-secondary/5 border border-border/50 space-y-8"
+                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                className="p-6 sm:p-8 rounded-3xl bg-foreground/[0.02] border border-foreground/10 space-y-6"
               >
-                <div className="group">
-                  <h4 className="text-[10px] font-mono uppercase tracking-[0.3em] text-primary/50 mb-3 group-hover:text-primary transition-colors">Current Base</h4>
-                  <p className="text-xl sm:text-2xl font-display font-bold text-foreground">{portfolioData.identity.location}</p>
-                  <p className="text-xs text-muted-foreground mt-2 leading-relaxed">Operating from the heart of India, bringing systems-thinking to global interfaces.</p>
+                <div className="pb-6 border-b border-foreground/10">
+                  <h4 className="text-xs font-mono uppercase tracking-[0.25em] text-muted-foreground mb-2">
+                    Current base
+                  </h4>
+                  <p className="text-xl font-display font-bold text-foreground">
+                    {portfolioData.identity.location}
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-2 leading-relaxed font-light">
+                    Operating from India, bringing systems-thinking and networking fundamentals to
+                    modern web interfaces.
+                  </p>
                 </div>
-                <div className="h-px bg-border/50 w-full" />
-                <div className="group">
-                  <h4 className="text-[10px] font-mono uppercase tracking-[0.3em] text-primary/50 mb-3 group-hover:text-primary transition-colors">Academic Path</h4>
-                  <p className="text-xl sm:text-2xl font-display font-bold text-foreground">MCA, Bihar University</p>
-                  <p className="text-xs text-muted-foreground mt-2 leading-relaxed">Master of Computer Applications, specialized in systems and software architecture.</p>
+                <div>
+                  <h4 className="text-xs font-mono uppercase tracking-[0.25em] text-muted-foreground mb-2">
+                    Academic path
+                  </h4>
+                  <p className="text-xl font-display font-bold text-foreground">
+                    MCA, Bihar University
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-2 leading-relaxed font-light">
+                    Master of Computer Applications, focused on computer networks, operating
+                    systems, and software engineering.
+                  </p>
                 </div>
               </motion.div>
             </div>
@@ -135,15 +145,28 @@ export function About() {
         {/* Bottom Section: Interactive Location Experience */}
         <div className="space-y-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2">
-              <span className="text-primary font-mono text-[10px] uppercase tracking-[0.4em]">Interactive Experience</span>
-              <h3 className="text-3xl font-display font-bold tracking-tight">Location Identity</h3>
+            <div className="space-y-3">
+              <div className="flex items-center gap-4">
+                <div className="h-[1px] w-12 bg-primary/40" />
+                <span className="text-xs font-mono uppercase tracking-[0.3em] text-muted-foreground font-semibold">
+                  Location map
+                </span>
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-display font-bold tracking-tight">
+                Location &amp; distance
+              </h3>
             </div>
-            <p className="text-sm text-muted-foreground max-w-md">
-              A real-time visualization of my origin and your current node in the global network.
+            <p className="text-sm text-muted-foreground max-w-md font-light">
+              See where I&apos;m based and calculate the approximate distance to your location.
             </p>
           </div>
-          <Suspense fallback={<div className="h-[400px] rounded-[2.5rem] bg-secondary/5 animate-pulse flex items-center justify-center text-muted-foreground font-mono text-xs uppercase tracking-widest">Initializing Map...</div>}>
+          <Suspense
+            fallback={
+              <div className="h-[400px] rounded-3xl bg-foreground/[0.02] border border-foreground/10 flex items-center justify-center text-muted-foreground font-mono text-xs">
+                Loading interactive map...
+              </div>
+            }
+          >
             <LazyLocationCard />
           </Suspense>
         </div>

@@ -291,28 +291,78 @@ export const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project }) 
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
-    if (project.type === "github") {
-      const fetchRepoData = async () => {
+    if (project.type !== "github") return;
+
+    let cancelled = false;
+    const GITHUB_CACHE_TTL_MS = 30 * 60 * 1000;
+
+    const fetchRepoData = async () => {
+      try {
+        const parts = project.codeUrl.replace("https://github.com/", "").split("/");
+        if (parts.length < 2) return;
+
+        const [owner, repo] = parts;
+        const cacheKey = `gh_repo_${owner}_${repo}`;
+
         try {
-          const parts = project.codeUrl.replace("https://github.com/", "").split("/");
-          if (parts.length >= 2) {
-            const [owner, repo] = parts;
-            const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
-            if (response.ok) {
-              const data = await response.json();
-              setGithubData({
-                stars: data.stargazers_count,
-                description: data.description,
-                language: data.language,
-              });
+          const cachedRaw = sessionStorage.getItem(cacheKey);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw) as {
+              data: GitHubMetadata | null;
+              timestamp: number;
+            };
+            if (Date.now() - cached.timestamp < GITHUB_CACHE_TTL_MS) {
+              if (!cancelled && cached.data) {
+                setGithubData(cached.data);
+              }
+              return;
             }
           }
         } catch {
-          // Silently fall back to static project metadata
+          // Ignore storage access/parse errors
         }
-      };
-      fetchRepoData();
-    }
+
+        const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
+        if (!response.ok) {
+          try {
+            sessionStorage.setItem(
+              cacheKey,
+              JSON.stringify({ data: null, timestamp: Date.now() })
+            );
+          } catch {
+            // Ignore storage write errors
+          }
+          return;
+        }
+
+        const data = await response.json();
+        const metadata: GitHubMetadata = {
+          stars: data.stargazers_count,
+          description: data.description,
+          language: data.language,
+        };
+
+        try {
+          sessionStorage.setItem(
+            cacheKey,
+            JSON.stringify({ data: metadata, timestamp: Date.now() })
+          );
+        } catch {
+          // Ignore storage write errors
+        }
+
+        if (!cancelled) {
+          setGithubData(metadata);
+        }
+      } catch {
+        // Silent fallback to local portfolio metadata
+      }
+    };
+
+    fetchRepoData();
+    return () => {
+      cancelled = true;
+    };
   }, [project.codeUrl, project.type]);
 
   const hasValidImage = Boolean(project.image && project.image.trim().length > 0 && !imgFailed);
@@ -400,7 +450,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project }) 
               className="flex-1 h-10 px-3.5 rounded-xl bg-foreground text-background hover:bg-foreground/90 text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-              <span>{project.type === "github" ? "Live Demo" : "Live Pen"}</span>
+              <span>{project.type === "github" ? "Live demo" : "Live pen"}</span>
             </a>
           </div>
         </div>

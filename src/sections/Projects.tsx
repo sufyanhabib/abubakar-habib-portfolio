@@ -18,7 +18,7 @@ export function Projects() {
   return (
     <Section
       id="projects"
-      title="Featured Projects"
+      title="Featured projects"
       subtitle="A curated selection of web applications, UI studies, and creative experiments from GitHub and CodePen."
     >
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
@@ -37,8 +37,8 @@ export function Projects() {
           >
             <span>
               {showAll
-                ? "Show Fewer Projects"
-                : `Show All Projects (${totalCount})`}
+                ? "Show fewer projects"
+                : `Show all projects (${totalCount})`}
             </span>
             <ChevronDown
               className={cn(

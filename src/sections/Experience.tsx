@@ -5,7 +5,7 @@ export function Experience() {
   return (
     <Section 
       id="experience" 
-      title="Professional Journey" 
+      title="Professional journey" 
       subtitle="An elegant trajectory of technical growth and systems engineering."
       className="overflow-visible"
     >

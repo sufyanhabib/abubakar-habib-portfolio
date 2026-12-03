@@ -1,0 +1,349 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all MUST come first
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Hardened Global Helpers
+    // =========================================================================
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Pure token check (zero DB reads) for safe use inside allow list blocks
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sufyanhabib80@gmail.com';
+    }
+
+    // Full admin check combining bootstrapped owner email + trusted /admins/{uid} lookup
+    function isAdmin() {
+      return isBootstrapAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 254 &&
+        email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    // =========================================================================
+    // Validation Blueprints (Anti-Update-Gap)
+    // Constants synced verbatim with firebase-blueprint.json
+    // =========================================================================
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        isValidEmail(data.email) &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['senderUid', 'senderName', 'senderEmail', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['senderUid', 'senderName', 'senderEmail', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.senderUid) &&
+        data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 100 &&
+        isValidEmail(data.senderEmail) &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 2000 &&
+        data.status is string && data.status in ['new', 'read', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidArticleStats(data) {
+      return data.keys().hasAll(['articleId', 'views', 'likesCount', 'updatedAt']) &&
+        data.keys().hasOnly(['articleId', 'views', 'likesCount', 'updatedAt']) &&
+        isValidId(data.articleId) &&
+        data.views is int && data.views >= 0 && data.views <= 100000000 &&
+        data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 100000000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidArticleLike(data) {
+      return data.keys().hasAll(['articleId', 'userId', 'createdAt']) &&
+        data.keys().hasOnly(['articleId', 'userId', 'createdAt']) &&
+        isValidId(data.articleId) &&
+        isValidId(data.userId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserBookmark(data) {
+      return data.keys().hasAll(['userId', 'articleId', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'articleId', 'createdAt']) &&
+        isValidId(data.userId) &&
+        isValidId(data.articleId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidArticleComment(data) {
+      return data.keys().hasAll(['articleId', 'authorUid', 'authorName', 'content', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['articleId', 'authorUid', 'authorName', 'authorPhotoURL', 'isAuthorAdmin', 'content', 'createdAt', 'updatedAt']) &&
+        isValidId(data.articleId) &&
+        isValidId(data.authorUid) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        (!('authorPhotoURL' in data) || (data.authorPhotoURL is string && data.authorPhotoURL.size() <= 500)) &&
+        (!('isAuthorAdmin' in data) || data.isAuthorAdmin is bool) &&
+        data.content is string && data.content.size() >= 2 && data.content.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection: /users/{userId} (PII Isolated)
+    // =========================================================================
+    match /users/{userId} {
+      // PII Isolation: Only the owner or an admin may read a user profile; listing is forbidden.
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /contactMessages/{messageId}
+    // =========================================================================
+    match /contactMessages/{messageId} {
+      // Single-doc read: sender or admin
+      allow get: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        (existing().senderUid == request.auth.uid || isAdmin());
+
+      // Secure List Queries: zero get()/exists() calls; explicit resource.data check
+      allow list: if isVerifiedUser() &&
+        (resource.data.senderUid == request.auth.uid || isBootstrapAdmin());
+
+      // Denial-of-Wallet order: (1) Auth -> (2) Static Validation -> (3) Relational exists()
+      allow create: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        isValidContactMessage(incoming()) &&
+        incoming().senderUid == request.auth.uid &&
+        incoming().senderEmail == request.auth.token.email &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(incoming().senderUid));
+
+      // Action-Based Update Pattern + Terminal State Locking + Immortal Fields
+      allow update: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        isValidContactMessage(incoming()) &&
+        incoming().senderUid == existing().senderUid &&
+        incoming().senderEmail == existing().senderEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().status != 'archived' || isAdmin()) &&
+        (
+          // Tier 1 (Admin): Transition message status
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Tier 2 (Sender): Edit message body/name only while status is still 'new'
+          (existing().senderUid == request.auth.uid &&
+            existing().status == 'new' &&
+            incoming().status == 'new' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['senderName', 'message', 'updatedAt']))
+        );
+
+      // Sender can retract own 'new' message, or admin can delete any message
+      allow delete: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        ((existing().senderUid == request.auth.uid && existing().status == 'new') || isAdmin());
+    }
+
+    // =========================================================================
+    // Collection: /admins/{adminId} (System-Managed Registry)
+    // =========================================================================
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // Collection: /articleStats/{articleId} (Public Aggregate Counters)
+    // =========================================================================
+    match /articleStats/{articleId} {
+      allow get: if isValidId(articleId);
+      allow list: if true;
+
+      // Public view bootstrap (views == 1, likesCount == 0) OR atomic verified first-like bootstrap
+      allow create: if isValidId(articleId) &&
+        isValidArticleStats(incoming()) &&
+        incoming().articleId == articleId &&
+        incoming().updatedAt == request.time &&
+        (
+          (incoming().views == 1 && incoming().likesCount == 0) ||
+          (isVerifiedUser() &&
+            incoming().views == 0 &&
+            incoming().likesCount == 1 &&
+            existsAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)))
+        );
+
+      // Action-Based Update Pattern with Pillar 7 Atomicity Guarantee for likes
+      allow update: if isValidId(articleId) &&
+        isValidArticleStats(incoming()) &&
+        incoming().articleId == existing().articleId &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Public view increment (+1 only, likesCount unchanged)
+          (incoming().diff(existing()).affectedKeys().hasOnly(['views', 'updatedAt']) &&
+            incoming().views == existing().views + 1 &&
+            incoming().likesCount == existing().likesCount) ||
+          // Action 2: Verified user like (+1, atomic with creating /articleLikes/{articleId}__{uid})
+          (isVerifiedUser() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            incoming().likesCount == existing().likesCount + 1 &&
+            incoming().views == existing().views &&
+            !exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
+            existsAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid))) ||
+          // Action 3: Verified user unlike (-1, atomic with deleting /articleLikes/{articleId}__{uid})
+          (isVerifiedUser() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            existing().likesCount > 0 &&
+            incoming().likesCount == existing().likesCount - 1 &&
+            incoming().views == existing().views &&
+            exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
+            !existsAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid))) ||
+          // Tier 1 (Admin): Counter repair override
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['views', 'likesCount', 'updatedAt']))
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(articleId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /articleLikes/{likeId} (Deterministic ${articleId}__${uid})
+    // =========================================================================
+    match /articleLikes/{likeId} {
+      // Verified owner get (safe when probing non-existent deterministic doc) or admin
+      allow get: if isVerifiedUser() &&
+        isValidId(likeId) &&
+        (
+          (resource == null && likeId.split('__').size() == 2 && likeId.split('__')[1] == request.auth.uid) ||
+          (resource != null && existing().userId == request.auth.uid) ||
+          isAdmin()
+        );
+
+      // Secure List Queries: verified user may only list their own likes
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+
+      // One like per user enforced by deterministic ID + atomic stats sync
+      allow create: if isVerifiedUser() &&
+        isValidId(likeId) &&
+        isValidArticleLike(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        likeId == (incoming().articleId + '__' + request.auth.uid) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/articleStats/$(incoming().articleId));
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(likeId) &&
+        existing().userId == request.auth.uid &&
+        likeId == (existing().articleId + '__' + request.auth.uid);
+    }
+
+    // =========================================================================
+    // Collection: /userBookmarks/{bookmarkId} (Private ${uid}__${articleId})
+    // =========================================================================
+    match /userBookmarks/{bookmarkId} {
+      // Strictly private: owner only (safe when probing non-existent deterministic doc)
+      allow get: if isVerifiedUser() &&
+        isValidId(bookmarkId) &&
+        (
+          (resource == null && bookmarkId.split('__').size() == 2 && bookmarkId.split('__')[0] == request.auth.uid) ||
+          (resource != null && existing().userId == request.auth.uid)
+        );
+
+      // Secure List Queries: strictly restricted to owner's own bookmarks
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(bookmarkId) &&
+        isValidUserBookmark(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        bookmarkId == (request.auth.uid + '__' + incoming().articleId) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(bookmarkId) &&
+        existing().userId == request.auth.uid &&
+        bookmarkId == (request.auth.uid + '__' + existing().articleId);
+    }
+
+    // =========================================================================
+    // Collection: /articleComments/{commentId} (Public Q&A Comments)
+    // =========================================================================
+    match /articleComments/{commentId} {
+      allow get: if isValidId(commentId);
+      allow list: if true;
+
+      // Denial-of-Wallet order: (1) Auth -> (2) Static Validation -> (3) Relational exists()
+      allow create: if isVerifiedUser() &&
+        isValidId(commentId) &&
+        isValidArticleComment(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (!('isAuthorAdmin' in incoming()) || incoming().isAuthorAdmin == false || isAdmin()) &&
+        exists(/databases/$(database)/documents/users/$(incoming().authorUid));
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(commentId) &&
+        (existing().authorUid == request.auth.uid || isAdmin());
+    }
+  }
+}

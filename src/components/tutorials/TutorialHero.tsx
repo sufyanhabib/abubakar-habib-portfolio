@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Clock, Calendar, Eye, User, Sparkles, Tag } from 'lucide-react';
+import { Bookmark, Clock, Calendar, Eye, User, Sparkles } from 'lucide-react';
 import { ArticleMeta, Language } from '@/types/tutorial';
 
 interface TutorialHeroProps {
@@ -7,9 +7,22 @@ interface TutorialHeroProps {
   excerpt: string;
   meta: ArticleMeta;
   language: Language;
+  liveViews?: number;
+  isBookmarked?: boolean;
+  bookmarkLoading?: boolean;
+  onToggleBookmark?: () => void;
 }
 
-export function TutorialHero({ title, excerpt, meta, language }: TutorialHeroProps) {
+export function TutorialHero({
+  title,
+  excerpt,
+  meta,
+  language,
+  liveViews,
+  isBookmarked = false,
+  bookmarkLoading = false,
+  onToggleBookmark,
+}: TutorialHeroProps) {
   return (
     <div className="mb-24 pt-12">
       <motion.div
@@ -57,10 +70,27 @@ export function TutorialHero({ title, excerpt, meta, language }: TutorialHeroPro
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 sm:gap-8 text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-[0.3em]">
-            <span className="flex items-center gap-2.5"><Calendar className="w-3.5 h-3.5 sm:w-4 sm:w-4 text-primary/50" /> {meta.publishedAt}</span>
-            <span className="flex items-center gap-2.5"><Clock className="w-3.5 h-3.5 sm:w-4 sm:w-4 text-primary/50" /> {meta.readTime}</span>
-            <span className="flex items-center gap-2.5"><Eye className="w-3.5 h-3.5 sm:w-4 sm:w-4 text-primary/50" /> {meta.views || 0} views</span>
+          <div className="flex flex-wrap items-center gap-5 sm:gap-6 text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-[0.3em]">
+            <span className="flex items-center gap-2.5"><Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary/50" /> {meta.publishedAt}</span>
+            <span className="flex items-center gap-2.5"><Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary/50" /> {meta.readTime}</span>
+            <span className="flex items-center gap-2.5"><Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary/50" /> {liveViews ?? meta.views ?? 0} views</span>
+            {onToggleBookmark && (
+              <button
+                type="button"
+                onClick={onToggleBookmark}
+                disabled={bookmarkLoading}
+                aria-pressed={isBookmarked}
+                aria-label={isBookmarked ? "Remove bookmark" : "Save tutorial"}
+                className={`cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[10px] font-mono uppercase tracking-[0.2em] transition-all disabled:opacity-60 ${
+                  isBookmarked
+                    ? "bg-primary/15 border-primary/40 text-primary"
+                    : "bg-muted/20 border-border/50 text-muted-foreground hover:text-foreground hover:border-border"
+                }`}
+              >
+                <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? "fill-current" : ""}`} />
+                {isBookmarked ? "Saved" : "Save"}
+              </button>
+            )}
           </div>
         </div>
       </motion.div>

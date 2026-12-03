@@ -99,23 +99,22 @@ export function Navbar() {
 
         {/* Desktop Nav */}
         <div className="hidden md:flex items-center gap-8">
-          <div className="flex items-center gap-6 relative" role="tablist">
+          <div className="flex items-center gap-6 relative">
             {navLinks.map((link, i) => {
               const isActive = activeSection === link.id;
               return (
                 <motion.a
                   key={link.name}
                   href={link.href}
-                  role="tab"
-                  aria-selected={isActive}
+                  aria-current={isActive ? "location" : undefined}
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.08 }}
                   onClick={(e) => handleLinkClick(e, link.id)}
                   className={cn(
-                    "text-sm font-medium transition-colors duration-200 relative py-1 px-1 focus:outline-none focus-visible:text-primary",
-                    isActive 
-                      ? "text-primary font-semibold" 
+                    "text-sm font-medium transition-colors duration-200 relative py-1 px-1 whitespace-nowrap shrink-0 focus:outline-none focus-visible:text-foreground",
+                    isActive
+                      ? "text-foreground font-semibold"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -123,7 +122,7 @@ export function Navbar() {
                   {isActive && (
                     <motion.div
                       layoutId="activeNavUnderline"
-                      className="absolute -bottom-1 left-0 right-0 h-[2.5px] bg-primary rounded-full shadow-[0_0_8px_rgba(59,130,246,0.6)] dark:shadow-[0_0_10px_rgba(96,165,250,0.7)]"
+                      className="absolute -bottom-1 left-0 right-0 h-[2px] bg-primary rounded-full shadow-[0_0_12px_rgba(59,130,246,0.6)]"
                       transition={{ type: "spring", stiffness: 380, damping: 32 }}
                     />
                   )}
@@ -160,7 +159,7 @@ export function Navbar() {
               className="rounded-full hover:border-primary/50 transition-colors"
               onClick={(e) => handleLinkClick(e, "contact")}
             >
-              <a href="#contact">Hire Me</a>
+              <a href="#contact">Hire me</a>
             </Button>
           </div>
         </div>
@@ -254,21 +253,26 @@ export function Navbar() {
                     { icon: Github, href: portfolioData.identity.github, label: "GitHub" },
                     { icon: Linkedin, href: portfolioData.identity.linkedin, label: "LinkedIn" },
                     { icon: Mail, href: `mailto:${portfolioData.identity.email}`, label: "Email" }
-                  ].map((social, i) => (
-                    <motion.a
-                      key={i}
-                      href={social.href}
-                      target={social.href && social.href !== "#" ? "_blank" : undefined}
-                      rel="noopener noreferrer"
-                      initial={{ opacity: 0, scale: 0.6 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: 0.3 + i * 0.05 }}
-                      className="w-11 h-11 rounded-full bg-muted/60 border border-border/30 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors focus:ring-2 focus:ring-primary"
-                      aria-label={social.label}
-                    >
-                      <social.icon className="w-5 h-5" />
-                    </motion.a>
-                  ))}
+                  ].map((social, i) => {
+                    const isPlaceholder = !social.href || social.href === "#";
+                    return (
+                      <motion.a
+                        key={social.label}
+                        href={social.href}
+                        target={isPlaceholder ? undefined : "_blank"}
+                        rel={isPlaceholder ? undefined : "noopener noreferrer"}
+                        aria-disabled={isPlaceholder ? true : undefined}
+                        onClick={isPlaceholder ? (e) => e.preventDefault() : undefined}
+                        initial={{ opacity: 0, scale: 0.6 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: 0.3 + i * 0.05 }}
+                        className="w-11 h-11 rounded-full bg-muted/60 border border-border/30 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors focus:ring-2 focus:ring-primary"
+                        aria-label={social.label}
+                      >
+                        <social.icon className="w-5 h-5" />
+                      </motion.a>
+                    );
+                  })}
                 </div>
                 
                 <Button 
@@ -277,7 +281,7 @@ export function Navbar() {
                   asChild 
                   onClick={(e) => handleMobileLinkClick(e, "contact")}
                 >
-                  <a href="#contact">Hire Me</a>
+                  <a href="#contact">Hire me</a>
                 </Button>
               </div>
             </div>

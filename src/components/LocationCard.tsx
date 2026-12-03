@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
-import { MapPin, Navigation, Globe, Radio, Compass, Zap, Info, ShieldCheck, LocateFixed } from "lucide-react";
+import { MapPin, Compass, Radio, CheckCircle2, Globe } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
@@ -11,22 +11,23 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   const dLon = (lon2 - lon1) * (Math.PI / 180);
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    Math.cos(lat1 * (Math.PI / 180)) *
+      Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return Math.round(R * c);
 }
 
-// Component to handle map centering and zooming
-function MapController({ center, zoom }: { center: [number, number], zoom: number }) {
+function MapController({ center, zoom }: { center: [number, number]; zoom: number }) {
   const map = useMap();
-  
+
   useEffect(() => {
     if (map) {
       map.setView(center, zoom, { animate: true });
     }
   }, [center, zoom, map]);
-  
+
   return null;
 }
 
@@ -35,6 +36,7 @@ export function LocationCard() {
   const [distance, setDistance] = useState<number | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationMethod, setLocationMethod] = useState<"gps" | "ip" | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [mapZoom, setMapZoom] = useState(4);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -44,7 +46,35 @@ export function LocationCard() {
     setIsMounted(true);
   }, []);
 
+  const handleIpFallback = async () => {
+    setIsLocating(true);
+    setErrorMessage(null);
+    try {
+      const response = await fetch("https://ipapi.co/json/");
+      const data = await response.json();
+      if (data.latitude && data.longitude) {
+        setUserLocation([data.latitude, data.longitude]);
+        const dist = calculateDistance(
+          BIHAR_COORDS[0],
+          BIHAR_COORDS[1],
+          data.latitude,
+          data.longitude
+        );
+        setDistance(dist);
+        setLocationMethod("ip");
+        setMapZoom(3);
+      } else {
+        setErrorMessage("Could not determine approximate location.");
+      }
+    } catch {
+      setErrorMessage("Signal lookup unavailable right now.");
+    } finally {
+      setIsLocating(false);
+    }
+  };
+
   const handleGeolocation = () => {
+    setErrorMessage(null);
     if (!("geolocation" in navigator)) {
       handleIpFallback();
       return;
@@ -61,206 +91,186 @@ export function LocationCard() {
         setIsLocating(false);
         setMapZoom(3);
       },
-      (error) => {
-        console.error("Geolocation error:", error);
+      () => {
         handleIpFallback();
       },
       { timeout: 10000 }
     );
   };
 
-  const handleIpFallback = async () => {
-    setIsLocating(true);
-    try {
-      const response = await fetch("https://ipapi.co/json/");
-      const data = await response.json();
-      if (data.latitude && data.longitude) {
-        setUserLocation([data.latitude, data.longitude]);
-        const dist = calculateDistance(BIHAR_COORDS[0], BIHAR_COORDS[1], data.latitude, data.longitude);
-        setDistance(dist);
-        setLocationMethod("ip");
-        setMapZoom(3);
-      }
-    } catch (err) {
-      console.error("IP fallback error:", err);
-    } finally {
-      setIsLocating(false);
-    }
-  };
-
   const mapCenter = useMemo(() => {
     if (userLocation) {
       return [
         (BIHAR_COORDS[0] + userLocation[0]) / 2,
-        (BIHAR_COORDS[1] + userLocation[1]) / 2
+        (BIHAR_COORDS[1] + userLocation[1]) / 2,
       ] as [number, number];
     }
     return BIHAR_COORDS;
   }, [userLocation]);
 
-  // Custom Marker Icon
-  const customIcon = useMemo(() => L.divIcon({
-    className: "custom-div-icon",
-    html: `<div class="relative flex items-center justify-center">
-            <div class="absolute inset-0 bg-primary/40 blur-md rounded-full animate-pulse"></div>
-            <div class="relative h-4 w-4 bg-primary rounded-full border-2 border-background shadow-lg"></div>
-          </div>`,
-    iconSize: [20, 20],
-    iconAnchor: [10, 10],
-  }), []);
+  // Pulsing marker pin
+  const customIcon = useMemo(
+    () =>
+      L.divIcon({
+        className: "custom-div-icon",
+        html: `<div class="relative flex items-center justify-center">
+                <div class="absolute h-6 w-6 bg-emerald-400/40 rounded-full animate-ping"></div>
+                <div class="relative h-3.5 w-3.5 bg-emerald-400 rounded-full border-2 border-background shadow-[0_0_12px_rgba(52,211,153,0.9)]"></div>
+              </div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      }),
+    []
+  );
 
   if (!isMounted) return null;
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 30 }}
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-      className="relative w-full overflow-hidden rounded-[1.5rem] sm:rounded-[2rem] lg:rounded-[2.5rem] bg-secondary/5 border border-border/50 shadow-2xl group"
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      className="relative w-full overflow-hidden rounded-[2rem] bg-foreground/[0.02] dark:bg-white/[0.02] border border-foreground/10 shadow-2xl"
     >
-      <div className="flex flex-col lg:flex-row h-full min-h-[700px] sm:min-h-[650px] lg:min-h-[550px]">
-        {/* Left Panel: Identity & Info */}
-        <div className="w-full lg:w-[45%] p-6 sm:p-8 lg:p-12 flex flex-col justify-between bg-background/40 backdrop-blur-xl border-b lg:border-b-0 lg:border-r border-white/5 relative z-20">
-          <div className="space-y-8 sm:space-y-10">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20">
-                <Radio className="h-3 w-3 text-primary animate-pulse" />
-                <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.2em] text-primary font-bold">Identity Node</span>
+      <div className="flex flex-col lg:flex-row min-h-[520px]">
+        {/* Left Panel: Telemetry Info */}
+        <div className="w-full lg:w-[44%] p-6 sm:p-8 lg:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-foreground/10">
+          <div className="space-y-6">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-mono uppercase tracking-[0.25em] mb-4">
+                <Radio className="h-3.5 w-3.5 animate-pulse" />
+                <span>Location overview</span>
               </div>
-              <div className="flex items-center gap-4">
-                <div className="p-2 bg-secondary/30 rounded-lg border border-white/5">
-                  <Globe className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-3 sm:space-y-4">
-              <h3 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold tracking-tight leading-tight">
-                From Bihar <br />
+              <h3 className="text-2xl sm:text-3xl font-display font-bold tracking-tight leading-tight text-foreground">
+                From Bihar{" "}
                 <span className="text-muted-foreground">to the Browser</span>
               </h3>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-sm">
-                Engineering robust systems and refined interfaces, anchored in a foundation of network infrastructure and a trajectory into intelligent systems.
+              <p className="text-sm text-muted-foreground leading-relaxed mt-3 max-w-sm font-light">
+                Based in Bihar, India—building responsive web applications and networking
+                infrastructure for teams anywhere.
               </p>
             </div>
 
-            <div className="space-y-4 sm:space-y-6">
-              <div className="p-5 sm:p-6 rounded-xl sm:rounded-2xl bg-secondary/10 border border-white/5 space-y-4 sm:space-y-5">
-                <div className="flex items-center gap-3 sm:gap-4">
-                  <div className="p-2 sm:p-2.5 bg-primary/10 rounded-lg sm:rounded-xl border border-primary/20">
-                    <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+            {/* Nested Info Cards */}
+            <div className="grid grid-cols-1 gap-3">
+              <div className="p-4 rounded-2xl bg-foreground/[0.03] border border-foreground/10 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                    <MapPin className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[8px] sm:text-[9px] font-mono uppercase tracking-widest text-primary/60 mb-0.5 sm:mb-1">Origin Node</p>
-                    <p className="text-sm sm:text-base font-bold tracking-tight">Bihar, India</p>
+                    <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+                      Base location
+                    </p>
+                    <p className="text-sm font-semibold text-foreground">Bihar, India</p>
                   </div>
                 </div>
-                
-                <div className="h-px bg-white/5 w-full" />
+                <span className="text-[11px] font-mono text-muted-foreground">IST</span>
+              </div>
 
-                <div className="flex items-center gap-3 sm:gap-4">
-                  <div className="p-2 sm:p-2.5 bg-secondary/20 rounded-lg sm:rounded-xl border border-white/5">
-                    <Compass className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
+              <div className="p-4 rounded-2xl bg-foreground/[0.03] border border-foreground/10 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                    <Compass className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[8px] sm:text-[9px] font-mono uppercase tracking-widest text-muted-foreground mb-0.5 sm:mb-1">Coordinates</p>
-                    <p className="text-xs sm:text-sm font-mono text-foreground/80">25.0961° N, 85.3131° E</p>
+                    <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+                      Coordinates
+                    </p>
+                    <p className="text-xs sm:text-sm font-mono text-foreground/90">
+                      25.0961° N, 85.3131° E
+                    </p>
                   </div>
                 </div>
               </div>
-
-              <AnimatePresence mode="wait">
-                {distance !== null ? (
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="flex flex-col gap-4 p-5 rounded-2xl bg-primary/5 border border-primary/10 shadow-[0_0_30px_rgba(var(--primary),0.05)]"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
-                        <Zap className="h-4 w-4 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-mono uppercase tracking-widest text-primary/60">Network Distance</p>
-                        <p className="text-sm font-medium">
-                          <span className="text-primary font-bold text-lg">{distance.toLocaleString()} km</span> from origin
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 text-[9px] font-mono uppercase tracking-widest text-muted-foreground/60">
-                      <ShieldCheck className="h-3 w-3" />
-                      <span>Verified via {locationMethod === "gps" ? "Satellite GPS" : "Network IP"}</span>
-                    </div>
-                  </motion.div>
-                ) : (
-                  <motion.div 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="space-y-4"
-                  >
-                    <div className="flex items-start gap-3 p-4 rounded-xl bg-secondary/5 border border-white/5">
-                      <Info className="h-4 w-4 text-muted-foreground mt-0.5" />
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">
-                        Activate the live signal to visualize your position in my global network. We respect your privacy and only use this for distance calculation.
-                      </p>
-                    </div>
-                    <button 
-                      onClick={handleGeolocation}
-                      disabled={isLocating}
-                      className="w-full flex items-center justify-center gap-3 py-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs uppercase tracking-[0.2em] hover:opacity-90 transition-all active:scale-[0.98] disabled:opacity-50"
-                    >
-                      {isLocating ? (
-                        <>
-                          <div className="h-4 w-4 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
-                          <span>Pinging Network...</span>
-                        </>
-                      ) : (
-                        <>
-                          <LocateFixed className="h-4 w-4" />
-                          <span>Activate Live Signal</span>
-                        </>
-                      )}
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
+
+            <AnimatePresence mode="wait">
+              {distance !== null ? (
+                <motion.div
+                  key="distance-result"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-1.5"
+                >
+                  <div className="flex items-center gap-2 text-emerald-500 text-xs font-mono uppercase tracking-wider font-semibold">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      Location found ({locationMethod === "gps" ? "GPS" : "IP estimate"})
+                    </span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    You are approximately{" "}
+                    <span className="text-foreground font-bold font-mono">
+                      {distance.toLocaleString()} km
+                    </span>{" "}
+                    away from my base.
+                  </p>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="distance-cta"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="space-y-3 pt-1"
+                >
+                  {errorMessage && (
+                    <p className="text-xs text-destructive" role="alert">
+                      {errorMessage}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleGeolocation}
+                    disabled={isLocating}
+                    className="cursor-pointer w-full inline-flex items-center justify-center gap-2 h-12 px-5 rounded-2xl bg-primary text-primary-foreground hover:opacity-90 font-mono uppercase tracking-wider font-bold text-xs transition-all disabled:opacity-50 shadow-lg shadow-primary/20"
+                  >
+                    {isLocating ? (
+                      <>
+                        <span className="h-3.5 w-3.5 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
+                        <span>Locating...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Globe className="h-4 w-4 shrink-0" />
+                        <span>Calculate distance</span>
+                      </>
+                    )}
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          <div className="pt-6 sm:pt-8 flex items-center justify-between border-t border-white/5">
-            <div className="flex items-center gap-3">
-              <div className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]" />
-              <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-widest text-muted-foreground">System Status: Operational</span>
-            </div>
-            <div className="flex items-center gap-3 sm:gap-4 text-muted-foreground/30">
-              <Radio className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <Navigation className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </div>
+          <div className="pt-6 mt-6 border-t border-foreground/10 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              Status: Available
+            </span>
+            <span>UTC+5:30</span>
           </div>
         </div>
 
         {/* Right Panel: Interactive Map */}
-        <div className="w-full lg:w-[55%] relative min-h-[350px] sm:min-h-[400px] lg:min-h-full overflow-hidden z-10">
-          <div className="absolute inset-0 bg-background/10 z-0 pointer-events-none" />
-          
-          <MapContainer 
-            center={BIHAR_COORDS} 
-            zoom={mapZoom} 
+        <div className="w-full lg:w-[56%] relative min-h-[340px] sm:min-h-[400px] lg:min-h-full overflow-hidden">
+          <MapContainer
+            center={BIHAR_COORDS}
+            zoom={mapZoom}
             scrollWheelZoom={false}
-            className="h-full w-full grayscale-[0.8] invert-[0.9] hue-rotate-[180deg] brightness-[0.8] contrast-[1.2]"
+            className="h-full w-full grayscale-[0.85] invert-[0.9] hue-rotate-[180deg] brightness-[0.82] contrast-[1.15]"
             zoomControl={false}
           >
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            
+
             <Marker position={BIHAR_COORDS} icon={customIcon}>
               <Popup>
-                <div className="p-2 font-display">
-                  <p className="font-bold text-primary">Bihar, India</p>
-                  <p className="text-[10px] text-muted-foreground">Origin Node</p>
+                <div className="p-1.5 font-display">
+                  <p className="font-semibold text-foreground">Bihar, India</p>
+                  <p className="text-[11px] text-muted-foreground">Origin</p>
                 </div>
               </Popup>
             </Marker>
@@ -268,9 +278,11 @@ export function LocationCard() {
             {userLocation && (
               <Marker position={userLocation} icon={customIcon}>
                 <Popup>
-                  <div className="p-2 font-display">
-                    <p className="font-bold">You</p>
-                    <p className="text-[10px] text-muted-foreground">Current Node</p>
+                  <div className="p-1.5 font-display">
+                    <p className="font-semibold text-foreground">Your location</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {distance?.toLocaleString()} km away
+                    </p>
                   </div>
                 </Popup>
               </Marker>
@@ -279,35 +291,31 @@ export function LocationCard() {
             <MapController center={mapCenter} zoom={mapZoom} />
           </MapContainer>
 
-          {/* Map Overlay UI */}
-          <div className="absolute top-4 sm:top-8 right-4 sm:right-8 z-[1000] flex flex-col gap-3">
-            <div className="p-3 sm:p-4 bg-background/80 backdrop-blur-md border border-white/10 rounded-xl sm:rounded-2xl shadow-2xl">
-              <div className="flex flex-col gap-2 sm:gap-3">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <div className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--primary),0.5)]" />
-                  <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-widest font-bold">Origin: Bihar</span>
-                </div>
-                {userLocation && (
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <div className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-muted-foreground" />
-                    <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-widest font-bold">Node: You</span>
-                  </div>
-                )}
-              </div>
+          {/* Top-right Map Overlay */}
+          <div className="pointer-events-none absolute top-4 right-4 z-[400]">
+            <div className="px-3.5 py-2 rounded-xl bg-background/85 backdrop-blur-md border border-foreground/15 text-[11px] font-mono text-foreground/90 flex items-center gap-3 shadow-lg">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Bihar, IN</span>
+              {userLocation && (
+                <>
+                  <span className="opacity-40">|</span>
+                  <span className="text-emerald-400">{distance?.toLocaleString()} km</span>
+                </>
+              )}
             </div>
           </div>
 
-          <div className="absolute bottom-4 sm:bottom-8 left-4 sm:left-8 z-[1000]">
-            <div className="px-4 sm:px-5 py-2 sm:py-2.5 bg-background/80 backdrop-blur-md border border-white/10 rounded-full shadow-2xl flex items-center gap-2 sm:gap-3 group/mesh">
-              <Globe className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary group-hover:rotate-90 transition-transform duration-700" />
-              <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.3em] font-bold">Real-time Network Mesh</span>
+          {/* Bottom-left Map Overlay */}
+          <div className="pointer-events-none absolute bottom-4 left-4 z-[400]">
+            <div className="px-3 py-1.5 rounded-lg bg-background/80 backdrop-blur-md border border-foreground/10 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+              LAT 25.0961 · LON 85.3131
             </div>
           </div>
+
+          {/* Subtle Top Sheen Overlay */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-primary/5 to-transparent h-24" />
         </div>
       </div>
-
-      {/* Subtle Scanline Effect */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/[0.03] to-transparent h-[200%] -translate-y-1/2 pointer-events-none animate-[scanline_10s_linear_infinite] z-30" />
     </motion.div>
   );
 }

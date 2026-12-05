@@ -21,9 +21,6 @@ export function Hero() {
     offset: ["start start", "end start"],
   });
 
-  // Parallax offsets for background elements
-  const y1 = useTransform(scrollYProgress, [0, 1], [0, 300]);
-  const y2 = useTransform(scrollYProgress, [0, 1], [0, -200]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.4], [1, 0]);
   const contentScale = useTransform(scrollYProgress, [0, 0.4], [1, 0.98]);
 
@@ -34,18 +31,22 @@ export function Hero() {
       ref={containerRef}
       className="relative min-h-screen flex items-center pt-24 pb-12 px-6 md:px-12 lg:px-24 overflow-hidden overflow-x-clip bg-background transition-colors duration-700"
     >
-      {/* Dynamic Atmospheric Background */}
-      <div className="absolute inset-0 z-0 text-foreground pointer-events-none">
-        {/* Atmospheric Blobs */}
-        <motion.div
-          style={{ y: shouldReduceMotion ? 0 : y1 }}
-          className="absolute top-[-15%] right-[-10%] w-[65%] h-[65%] rounded-full bg-indigo-900/20 dark:bg-indigo-900/20 blur-[150px]"
+      {/* Full-Bleed Atmospheric Background (radial-gradient only, zero heavy GPU blur tiles on mobile) */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-0 pointer-events-none overflow-hidden"
+      >
+        {/* Smooth layered radial gradients for ambient depth without rectangular compositor banding */}
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: [
+              "radial-gradient(circle at 84% 16%, rgba(49, 46, 129, 0.22) 0%, transparent 66%)",
+              "radial-gradient(circle at 16% 84%, rgba(30, 58, 138, 0.18) 0%, transparent 66%)",
+              "radial-gradient(circle at 50% 42%, rgba(59, 130, 246, 0.12) 0%, transparent 68%)",
+            ].join(", "),
+          }}
         />
-        <motion.div
-          style={{ y: shouldReduceMotion ? 0 : y2 }}
-          className="absolute bottom-[-15%] left-[-10%] w-[55%] h-[55%] rounded-full bg-blue-900/15 dark:bg-blue-900/15 blur-[130px]"
-        />
-        <div className="absolute top-[25%] left-[35%] w-[35%] h-[35%] rounded-full bg-blue-500/20 blur-[120px] animate-pulse" />
 
         {/* Animated Horizontal Scanner Lines */}
         <div className="absolute inset-0 overflow-hidden opacity-20">
@@ -69,7 +70,7 @@ export function Hero() {
         ditherAlgorithm="bayer"
         preset="network-mesh"
         showControls={isControlsOpen}
-        className="absolute inset-0 w-full h-full z-auto pointer-events-none [&>div:has(button)]:!top-auto [&>div:has(button)]:!bottom-16 sm:[&>div:has(button)]:!bottom-20 [&>div:has(button)]:!right-16 sm:[&>div:has(button)]:!right-[4.5rem] [&>div:has(button)]:!left-auto [&>div:has(button)]:!translate-x-0 [&>div:has(button)]:!z-20 [&>div:has(button)]:!max-w-[calc(100vw-5.25rem)] [&>div:has(button)]:overflow-x-auto [&>div:has(button)]:whitespace-nowrap"
+        className="absolute inset-0 w-full h-full z-[5] pointer-events-none"
       />
 
       {/* Collapsible Canvas Controls Toggle Pill (sits above TonalWaveDivider) */}
@@ -117,10 +118,10 @@ export function Hero() {
         </AnimatePresence>
       </div>
 
-      {/* Subtle Left-Side Radial Vignette behind Hero Typography (keeps 3D globe & right-side dots bright) */}
+      {/* Subtle Left-Side Radial Vignette behind Desktop Hero Typography (keeps mobile uniform & 3D globe bright) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[6] bg-[radial-gradient(ellipse_62%_78%_at_24%_50%,hsl(var(--background)/0.92)_0%,hsl(var(--background)/0.72)_45%,transparent_80%)]"
+        className="hidden lg:block pointer-events-none absolute inset-0 z-[6] bg-[radial-gradient(ellipse_62%_78%_at_24%_50%,color-mix(in_oklab,var(--background)_88%,transparent)_0%,color-mix(in_oklab,var(--background)_58%,transparent)_45%,transparent_80%)]"
       />
 
       {/* Layered Tonal Wave Transition into Main Content */}

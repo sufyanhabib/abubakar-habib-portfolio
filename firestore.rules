@@ -83,10 +83,11 @@ service cloud.firestore {
 
     function isValidArticleStats(data) {
       return data.keys().hasAll(['articleId', 'views', 'likesCount', 'updatedAt']) &&
-        data.keys().hasOnly(['articleId', 'views', 'likesCount', 'updatedAt']) &&
+        data.keys().hasOnly(['articleId', 'views', 'likesCount', 'uniqueLikers', 'updatedAt']) &&
         isValidId(data.articleId) &&
         data.views is int && data.views >= 0 && data.views <= 100000000 &&
         data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 100000000 &&
+        (!('uniqueLikers' in data) || (data.uniqueLikers is int && data.uniqueLikers >= 0 && data.uniqueLikers <= 100000000)) &&
         data.updatedAt is timestamp;
     }
 
@@ -232,36 +233,42 @@ service cloud.firestore {
       allow get: if isValidId(articleId);
       allow list: if true;
 
-      // Public view bootstrap (views == 1, likesCount == 0) OR atomic verified first-like bootstrap
+      // Public view bootstrap (views == 1, likesCount == 0) OR public zero-login first-like bootstrap (views == 0, likesCount == 1, optional uniqueLikers == 1)
       allow create: if isValidId(articleId) &&
         isValidArticleStats(incoming()) &&
         incoming().articleId == articleId &&
         incoming().updatedAt == request.time &&
         (
-          (incoming().views == 1 && incoming().likesCount == 0) ||
-          (isVerifiedUser() &&
-            incoming().views == 0 &&
+          (incoming().views == 1 &&
+            incoming().likesCount == 0 &&
+            (!('uniqueLikers' in incoming()) || incoming().uniqueLikers == 0)) ||
+          (incoming().views == 0 &&
             incoming().likesCount == 1 &&
-            existsAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)))
+            (!('uniqueLikers' in incoming()) || incoming().uniqueLikers == 1))
         );
 
-      // Action-Based Update Pattern with Pillar 7 Atomicity Guarantee for likes
+      // Action-Based Update Pattern with strict +1 public counter guards
       allow update: if isValidId(articleId) &&
         isValidArticleStats(incoming()) &&
         incoming().articleId == existing().articleId &&
         incoming().updatedAt == request.time &&
         (
-          // Action 1: Public view increment (+1 only, likesCount unchanged)
+          // Action 1: Public view increment (+1 only, likesCount & uniqueLikers unchanged)
           (incoming().diff(existing()).affectedKeys().hasOnly(['views', 'updatedAt']) &&
             incoming().views == existing().views + 1 &&
             incoming().likesCount == existing().likesCount) ||
-          // Action 2: Verified user like (+1, atomic with creating /articleLikes/{articleId}__{uid})
-          (isVerifiedUser() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+          // Action 2a: Public zero-login like increment (+1 on likesCount only, views & uniqueLikers unchanged)
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            incoming().likesCount == existing().likesCount + 1 &&
+            incoming().views == existing().views) ||
+          // Action 2b: Public zero-login first-like increment (+1 on likesCount and +1 on uniqueLikers, views unchanged)
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'uniqueLikers', 'updatedAt']) &&
             incoming().likesCount == existing().likesCount + 1 &&
             incoming().views == existing().views &&
-            !exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
-            existsAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid))) ||
+            'uniqueLikers' in incoming() &&
+            (!('uniqueLikers' in existing())
+              ? incoming().uniqueLikers == 1
+              : incoming().uniqueLikers == existing().uniqueLikers + 1)) ||
           // Action 3: Verified user unlike (-1, atomic with deleting /articleLikes/{articleId}__{uid})
           (isVerifiedUser() &&
             incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
@@ -272,7 +279,7 @@ service cloud.firestore {
             !existsAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid))) ||
           // Tier 1 (Admin): Counter repair override
           (isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['views', 'likesCount', 'updatedAt']))
+            incoming().diff(existing()).affectedKeys().hasOnly(['views', 'likesCount', 'uniqueLikers', 'updatedAt']))
         );
 
       allow delete: if isVerifiedUser() && isValidId(articleId) && isAdmin();

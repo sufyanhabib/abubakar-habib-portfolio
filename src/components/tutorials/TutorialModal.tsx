@@ -1,10 +1,10 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowLeft, Eye, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, Eye, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TutorialShell } from "./TutorialLayout";
 import { TableOfContents } from "./TableOfContents";
-import { TutorialHero } from "./TutorialHero";
 import { TutorialArticle, TutorialViewFilter } from "./TutorialArticle";
 import { TopicLikeButton } from "@/components/ui/TopicLikeButton";
 import { Article, Language } from "@/types/tutorial";
@@ -43,13 +43,16 @@ export function TutorialModal({
 
   useEffect(() => {
     if (isOpen && article) {
+      const prevBodyOverflow = document.body.style.overflow;
+      const prevHtmlOverflow = document.documentElement.style.overflow;
       document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
+      document.documentElement.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = prevBodyOverflow;
+        document.documentElement.style.overflow = prevHtmlOverflow;
+      };
     }
-    return () => {
-      document.body.style.overflow = "unset";
-    };
+    return undefined;
   }, [isOpen, article]);
 
   useEffect(() => {
@@ -96,26 +99,31 @@ export function TutorialModal({
     level: 2,
   }));
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       {isOpen && article && (
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={article.title[language]}
+          id="tutorial-scroll-container"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[900] bg-background flex flex-col overflow-hidden pt-20"
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[9999] bg-white dark:bg-[#0a0a0a] text-foreground overflow-y-auto overflow-x-hidden isolate scroll-smooth selection:bg-primary/20 selection:text-primary"
         >
-          {/* Top Navigation Bar */}
-          <header className="h-auto min-h-[5rem] py-4 border-b border-border/30 bg-background/60 backdrop-blur-2xl flex flex-col sm:flex-row items-center justify-between px-6 md:px-12 shrink-0 gap-4">
-            <div className="flex items-center justify-between w-full sm:w-auto gap-4">
+          {/* Sticky Top Navigation Bar */}
+          <header className="sticky top-0 z-30 h-auto min-h-[4.25rem] py-3 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between px-4 sm:px-6 md:px-10 gap-3">
+            <div className="flex items-center justify-between w-full sm:w-auto gap-3">
               <Button
                 variant="ghost"
                 size="sm"
-                className="rounded-2xl hover:bg-muted/50 group/back px-3"
+                className="cursor-pointer rounded-2xl hover:bg-muted/50 group/back px-3"
                 onClick={onClose}
               >
                 <ArrowLeft className="w-4 h-4 mr-2 group-hover/back:-translate-x-1 transition-transform" />
-                <span className="text-[9px] font-bold uppercase tracking-[0.2em] whitespace-nowrap">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] whitespace-nowrap">
                   Exit
                 </span>
               </Button>
@@ -124,7 +132,7 @@ export function TutorialModal({
                 <button
                   type="button"
                   onClick={() => language !== "hinglish" && onLanguageToggle()}
-                  className={`px-3 py-1.5 rounded-xl text-[8px] font-bold uppercase tracking-widest transition-all duration-300 ${
+                  className={`cursor-pointer px-3 py-1.5 rounded-xl text-[9px] font-bold uppercase tracking-widest transition-all duration-300 ${
                     language === "hinglish"
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                       : "text-muted-foreground hover:text-foreground"
@@ -135,7 +143,7 @@ export function TutorialModal({
                 <button
                   type="button"
                   onClick={() => language !== "english" && onLanguageToggle()}
-                  className={`px-3 py-1.5 rounded-xl text-[8px] font-bold uppercase tracking-widest transition-all duration-300 ${
+                  className={`cursor-pointer px-3 py-1.5 rounded-xl text-[9px] font-bold uppercase tracking-widest transition-all duration-300 ${
                     language === "english"
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                       : "text-muted-foreground hover:text-foreground"
@@ -148,7 +156,7 @@ export function TutorialModal({
               <Button
                 variant="ghost"
                 size="icon"
-                className="sm:hidden rounded-2xl hover:bg-red-500/10 hover:text-red-500 transition-all duration-300"
+                className="sm:hidden cursor-pointer rounded-2xl hover:bg-red-500/10 hover:text-red-500 transition-all duration-300"
                 onClick={onClose}
                 aria-label="Close tutorial"
               >
@@ -156,13 +164,13 @@ export function TutorialModal({
               </Button>
             </div>
 
-            <div className="hidden lg:flex flex-1 items-center gap-4 px-4 overflow-hidden">
+            <div className="hidden lg:flex flex-1 items-center gap-4 px-4 overflow-hidden min-w-0">
               <div className="h-4 w-[1px] bg-border/50 shrink-0" />
-              <span className="text-[10px] font-mono font-bold uppercase tracking-[0.3em] text-primary/60 shrink-0">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-[0.28em] text-primary/70 shrink-0">
                 {article.meta.category}
               </span>
               <div className="h-1 w-1 rounded-full bg-border shrink-0" />
-              <span className="text-[10px] font-mono font-bold uppercase tracking-[0.3em] text-muted-foreground/60 truncate">
+              <span className="text-[11px] font-mono font-medium text-muted-foreground/75 truncate">
                 {article.title[language]}
               </span>
               <div className="h-1 w-1 rounded-full bg-border shrink-0" />
@@ -172,12 +180,12 @@ export function TutorialModal({
               </span>
             </div>
 
-            <div className="hidden sm:flex items-center gap-3 md:gap-4">
+            <div className="hidden sm:flex items-center gap-3 md:gap-4 shrink-0">
               <div className="flex items-center p-1 bg-muted/20 border border-border/30 rounded-2xl backdrop-blur-sm">
                 <button
                   type="button"
                   onClick={() => language !== "hinglish" && onLanguageToggle()}
-                  className={`cursor-pointer px-5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-500 ${
+                  className={`cursor-pointer px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${
                     language === "hinglish"
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                       : "text-muted-foreground hover:text-foreground"
@@ -188,7 +196,7 @@ export function TutorialModal({
                 <button
                   type="button"
                   onClick={() => language !== "english" && onLanguageToggle()}
-                  className={`cursor-pointer px-5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-500 ${
+                  className={`cursor-pointer px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${
                     language === "english"
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                       : "text-muted-foreground hover:text-foreground"
@@ -198,12 +206,12 @@ export function TutorialModal({
                 </button>
               </div>
 
-              <div className="h-8 w-[1px] bg-border/30" />
+              <div className="h-7 w-[1px] bg-border/30" />
 
               <Button
                 variant="ghost"
                 size="icon"
-                className="rounded-2xl hover:bg-red-500/10 hover:text-red-500 transition-all duration-300"
+                className="cursor-pointer rounded-2xl hover:bg-red-500/10 hover:text-red-500 transition-all duration-300"
                 onClick={onClose}
                 aria-label="Close tutorial"
               >
@@ -212,25 +220,50 @@ export function TutorialModal({
             </div>
           </header>
 
-          {/* Main Reading Area */}
-          <div
-            className="flex-1 overflow-y-auto scroll-smooth selection:bg-primary/20 selection:text-primary"
-            id="tutorial-scroll-container"
-          >
+          {/* Main Reading Area with Consistent Edge Padding */}
+          <div className="w-full min-h-[calc(100vh-4.25rem)] bg-white dark:bg-[#0a0a0a] px-4 sm:px-6 md:px-8 pt-6 sm:pt-8 md:pt-10 pb-20">
             <TutorialShell toc={<TableOfContents items={tocItems} />}>
-              <TutorialHero
-                title={article.title[language]}
-                excerpt={article.excerpt[language]}
-                meta={article.meta}
-                language={language}
-                liveViews={liveViews}
-              />
+              {/* Balanced Editorial Tutorial Header */}
+              <div className="pb-8 mb-10 border-b border-border/40">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 text-[11px] font-mono text-muted-foreground">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold uppercase tracking-[0.22em]">
+                    {article.meta.category}
+                  </span>
+                  {article.meta.publishedAt && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-muted-foreground/70" />
+                      {article.meta.publishedAt}
+                    </span>
+                  )}
+                  {article.meta.readTime && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-muted-foreground/70" />
+                      {article.meta.readTime}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5">
+                    <Eye className="w-3.5 h-3.5 text-emerald-500/75" />
+                    {liveViews.toLocaleString()}{" "}
+                    {liveViews === 1 ? "view" : "views"}
+                  </span>
+                </div>
+
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold tracking-tight leading-tight break-words max-w-3xl text-zinc-900 dark:text-white mb-4">
+                  {article.title[language]}
+                </h1>
+
+                {article.excerpt?.[language] && (
+                  <p className="text-[17px] sm:text-[18px] text-zinc-600 dark:text-zinc-300 leading-[1.75] max-w-2xl">
+                    {article.excerpt[language]}
+                  </p>
+                )}
+              </div>
 
               <motion.div
                 key={language}
-                initial={{ opacity: 0, x: 20 }}
+                initial={{ opacity: 0, x: 14 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
               >
                 {sections.length > 0 ? (
                   <TutorialArticle
@@ -238,14 +271,14 @@ export function TutorialModal({
                     language={language}
                   />
                 ) : article.rawContent ? (
-                  <div className="prose prose-invert max-w-none whitespace-pre-wrap text-base sm:text-lg leading-relaxed text-foreground/90 font-light">
+                  <div className="max-w-none whitespace-pre-wrap text-[17px] sm:text-[18px] leading-[1.75] text-zinc-700 dark:text-zinc-300 [&_code]:text-[0.875em] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-zinc-200/75 dark:[&_code]:bg-zinc-800/90 [&_code]:font-mono">
                     {article.rawContent}
                   </div>
                 ) : null}
               </motion.div>
 
               {/* Footer Appreciation, Retro Digital LED Hits Counter & Tags */}
-              <footer className="mt-24 pt-12 border-t border-border/50">
+              <footer className="mt-20 pt-10 border-t border-border/50">
                 <div className="flex flex-col md:flex-row items-center justify-between gap-6">
                   <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
                     <TopicLikeButton
@@ -285,11 +318,11 @@ export function TutorialModal({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap justify-center gap-3">
+                  <div className="flex flex-wrap justify-center gap-2.5">
                     {article.meta.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="px-5 py-2 rounded-xl bg-muted/20 text-[10px] font-mono text-muted-foreground uppercase tracking-widest border border-border/50 hover:text-primary hover:border-primary/30 transition-all cursor-default"
+                        className="px-4 py-1.5 rounded-xl bg-muted/20 text-[10px] font-mono text-muted-foreground uppercase tracking-widest border border-border/50 hover:text-primary hover:border-primary/30 transition-all cursor-default"
                       >
                         #{tag}
                       </span>
@@ -298,22 +331,22 @@ export function TutorialModal({
                 </div>
 
                 {/* Next Steps / Continue Learning */}
-                <div className="mt-16 p-12 rounded-[2.5rem] bg-gradient-to-br from-primary/10 via-transparent to-primary/5 border border-primary/10 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 p-12 opacity-5 group-hover:opacity-10 transition-opacity duration-700">
-                    <Sparkles className="w-48 h-48 -rotate-12 text-primary" />
+                <div className="mt-14 p-8 sm:p-10 md:p-12 rounded-[2rem] bg-gradient-to-br from-primary/10 via-transparent to-primary/5 border border-primary/10 relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 p-10 opacity-5 group-hover:opacity-10 transition-opacity duration-700 pointer-events-none">
+                    <Sparkles className="w-40 h-40 -rotate-12 text-primary" />
                   </div>
 
                   <div className="relative z-10 max-w-2xl">
-                    <h3 className="text-3xl font-display font-bold text-foreground mb-6">
+                    <h3 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-4">
                       Master the Craft
                     </h3>
-                    <p className="text-muted-foreground text-lg font-light mb-10 leading-relaxed">
+                    <p className="text-muted-foreground text-base sm:text-lg font-light mb-8 leading-relaxed">
                       Deep dives into systems engineering, frontend architecture, and AI integration.
                       No fluff, just pure technical insights.
                     </p>
                     <Button
                       variant="default"
-                      className="rounded-2xl px-10 h-14 bg-foreground text-background hover:bg-primary hover:text-primary-foreground transition-all duration-500 text-xs font-bold uppercase tracking-widest shadow-lg shadow-foreground/10"
+                      className="cursor-pointer rounded-2xl px-8 h-12 bg-foreground text-background hover:bg-primary hover:text-primary-foreground transition-all duration-500 text-xs font-bold uppercase tracking-widest shadow-lg shadow-foreground/10"
                       onClick={onClose}
                     >
                       Browse All Tutorials{" "}
@@ -328,4 +361,10 @@ export function TutorialModal({
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === "undefined") {
+    return null;
+  }
+
+  return createPortal(modalContent, document.body);
 }

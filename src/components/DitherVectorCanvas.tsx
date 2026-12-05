@@ -239,29 +239,37 @@ export function DitherVectorCanvas({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const parentRect = canvas.parentElement?.getBoundingClientRect();
-    const width =
+    const hostEl = wrapperRef.current?.parentElement ?? canvas.parentElement;
+    const parentRect = hostEl?.getBoundingClientRect();
+    const width = Math.max(
+      1,
       parentRect && parentRect.width > 0
         ? Math.floor(parentRect.width)
-        : window.innerWidth;
-    const height =
+        : Math.floor(window.innerWidth)
+    );
+    const height = Math.max(
+      1,
       parentRect && parentRect.height > 0
         ? Math.floor(parentRect.height)
-        : window.innerHeight;
+        : Math.floor(window.innerHeight)
+    );
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelWidth = Math.floor(width * dpr);
+    const pixelHeight = Math.floor(height * dpr);
 
     if (
+      canvas.width !== pixelWidth ||
+      canvas.height !== pixelHeight ||
       sizeRef.current.width !== width ||
       sizeRef.current.height !== height ||
       sizeRef.current.dpr !== dpr
     ) {
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
       const ctx = canvas.getContext("2d");
       if (ctx) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
       }
       sizeRef.current = { width, height, dpr };
     }
@@ -395,27 +403,34 @@ export function DitherVectorCanvas({
     rebuildGrid();
   }, [preset, algorithm, density, rebuildGrid]);
 
-  // Resize listener + ResizeObserver
+  // Resize listener + ResizeObserver on parent container for tall mobile viewports
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const handleResize = () => {
-      sizeRef.current = { width: 0, height: 0, dpr: 1 };
       rebuildGrid();
     };
 
     handleResize();
-    window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize, { passive: true });
+    window.addEventListener("orientationchange", handleResize, { passive: true });
 
     let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
-      ro = new ResizeObserver(handleResize);
-      ro.observe(canvas.parentElement);
+    const wrapperEl = wrapperRef.current;
+    const parentEl = wrapperEl?.parentElement ?? canvas.parentElement;
+
+    if (typeof ResizeObserver !== "undefined" && (wrapperEl || parentEl)) {
+      ro = new ResizeObserver(() => {
+        handleResize();
+      });
+      if (parentEl) ro.observe(parentEl);
+      if (wrapperEl && wrapperEl !== parentEl) ro.observe(wrapperEl);
     }
 
     return () => {
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
       if (ro) ro.disconnect();
     };
   }, [rebuildGrid]);
@@ -476,7 +491,15 @@ export function DitherVectorCanvas({
     const startTime = performance.now();
 
     const render = (now: number) => {
-      if (nodesRef.current.length === 0 || sizeRef.current.width === 0) {
+      const expectedDpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (
+        nodesRef.current.length === 0 ||
+        sizeRef.current.width === 0 ||
+        sizeRef.current.height === 0 ||
+        sizeRef.current.dpr !== expectedDpr ||
+        canvas.width !== Math.floor(sizeRef.current.width * expectedDpr) ||
+        canvas.height !== Math.floor(sizeRef.current.height * expectedDpr)
+      ) {
         rebuildGrid();
       }
 
@@ -769,7 +792,7 @@ export function DitherVectorCanvas({
           role="toolbar"
           aria-label="Dither matrix visual presets"
           onMouseDown={(e) => e.stopPropagation()}
-          className="pointer-events-auto absolute bottom-6 right-6 z-50 flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-card/95 backdrop-blur-2xl border border-border shadow-2xl select-none"
+          className="pointer-events-auto absolute bottom-16 sm:bottom-20 right-16 sm:right-[4.5rem] z-20 flex flex-nowrap items-center gap-1.5 p-1.5 max-w-[calc(100vw-5.25rem)] overflow-x-auto rounded-2xl bg-card/95 backdrop-blur-2xl border border-border shadow-2xl select-none"
         >
           {(Object.keys(PRESET_META) as DitherPreset[]).map((presetKey) => {
             const item = PRESET_META[presetKey];

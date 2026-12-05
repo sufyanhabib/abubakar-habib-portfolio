@@ -1,5 +1,14 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Users } from "lucide-react";
+import {
+  doc,
+  increment,
+  onSnapshot,
+  serverTimestamp,
+  setDoc,
+} from "firebase/firestore";
+import { BLUEPRINT_LIMITS, db } from "@/firebase";
 import { cn } from "@/lib/utils";
 
 export interface TopicLikeButtonProps {
@@ -200,16 +209,79 @@ export function TopicLikeButton({
   const [userClicks, setUserClicks] = useState<number>(() =>
     readStoredLikes(storageKey)
   );
+  const [globalLikes, setGlobalLikes] = useState<number>(() =>
+    Math.max(0, initialCount)
+  );
+  const [uniqueLikers, setUniqueLikers] = useState<number>(0);
   const [burstId, setBurstId] = useState<number>(0);
+
+  const docExistsRef = useRef<boolean>(false);
+  const hasRemoteSyncRef = useRef<boolean>(false);
+
+  const validDocId =
+    slug &&
+    slug.length >= BLUEPRINT_LIMITS.id.minLength &&
+    slug.length <= BLUEPRINT_LIMITS.id.maxLength &&
+    BLUEPRINT_LIMITS.id.pattern.test(slug)
+      ? slug
+      : null;
 
   useEffect(() => {
     setUserClicks(readStoredLikes(storageKey));
     setBurstId(0);
   }, [storageKey]);
 
+  // Keep fallback count aligned if parent stats update before remote doc exists
+  useEffect(() => {
+    if (!hasRemoteSyncRef.current) {
+      setGlobalLikes(Math.max(0, initialCount));
+    }
+  }, [initialCount]);
+
+  // Subscribe to real-time global likes & unique readers from Firestore /articleStats/{slug}
+  useEffect(() => {
+    docExistsRef.current = false;
+    hasRemoteSyncRef.current = false;
+    setUniqueLikers(0);
+
+    if (!validDocId) return;
+
+    const statsRef = doc(db, "articleStats", validDocId);
+    const unsubscribe = onSnapshot(
+      statsRef,
+      (snapshot) => {
+        if (snapshot.exists()) {
+          docExistsRef.current = true;
+          hasRemoteSyncRef.current = true;
+          const data = snapshot.data();
+          const remoteCount =
+            typeof data.likesCount === "number"
+              ? data.likesCount
+              : typeof data.likes === "number"
+              ? data.likes
+              : 0;
+          const remoteUnique =
+            typeof data.uniqueLikers === "number" ? data.uniqueLikers : 0;
+          setGlobalLikes(Math.max(0, remoteCount));
+          setUniqueLikers(Math.max(0, remoteUnique));
+        } else {
+          docExistsRef.current = false;
+          hasRemoteSyncRef.current = false;
+          setUniqueLikers(0);
+        }
+      },
+      (error) => {
+        // Non-blocking fallback: keep local optimistic counter functional if offline
+        console.warn("Unable to subscribe to live article likes:", error);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [validDocId]);
+
   const fillRatio = userClicks / MAX_APPRECIATIONS;
   const isMaxed = userClicks >= MAX_APPRECIATIONS;
-  const totalCount = Math.max(0, initialCount) + userClicks;
+  const totalCount = Math.max(0, globalLikes);
 
   // Heart path spans y = 4..20.8 (height 16.8) -> fill rises bottom-to-top smoothly across 0..10 clicks
   const fillTop = 21 - fillRatio * 17.4;
@@ -218,16 +290,67 @@ export function TopicLikeButton({
   const clipId = `heart-clip-${uid}`;
   const gradId = `heart-grad-${uid}`;
 
+  const persistGlobalLikeIncrement = async (
+    docId: string,
+    isFirstClick: boolean
+  ) => {
+    const statsRef = doc(db, "articleStats", docId);
+    const updatePayload = isFirstClick
+      ? {
+          likesCount: increment(1),
+          uniqueLikers: increment(1),
+          updatedAt: serverTimestamp(),
+        }
+      : {
+          likesCount: increment(1),
+          updatedAt: serverTimestamp(),
+        };
+
+    try {
+      if (docExistsRef.current) {
+        await setDoc(statsRef, updatePayload, { merge: true });
+      } else {
+        // Bootstrap doc with views: 0, likesCount: 1 (and uniqueLikers: 1 on first click); retry update-only merge on race
+        docExistsRef.current = true;
+        await setDoc(
+          statsRef,
+          {
+            articleId: docId,
+            views: 0,
+            ...updatePayload,
+          },
+          { merge: true }
+        );
+      }
+    } catch {
+      try {
+        docExistsRef.current = true;
+        await setDoc(statsRef, updatePayload, { merge: true });
+      } catch (retryError) {
+        console.warn("Unable to sync tutorial like to Firestore:", retryError);
+      }
+    }
+  };
+
   const handleClick = () => {
     if (isMaxed) {
       setBurstId((prev) => prev + 1);
       return;
     }
+    const isFirstClick = userClicks === 0;
     const next = Math.min(MAX_APPRECIATIONS, userClicks + 1);
     setUserClicks(next);
     writeStoredLikes(storageKey, next);
+    setGlobalLikes((prev) => prev + 1);
+    if (isFirstClick) {
+      setUniqueLikers((prev) => prev + 1);
+    }
     setBurstId((prev) => prev + 1);
     playAscendingPop(next);
+
+    if (validDocId) {
+      void persistGlobalLikeIncrement(validDocId, isFirstClick);
+    }
   };
 
   return (
@@ -459,11 +582,23 @@ export function TopicLikeButton({
           )}
         </span>
 
-        {/* Visible Count + Clear Like/Likes Label */}
-        <span className="font-mono text-xs font-semibold tabular-nums tracking-wider text-foreground">
-          {totalCount.toLocaleString()}{" "}
-          <span className="text-muted-foreground font-normal">
-            {totalCount === 1 ? "Like" : "Likes"}
+        {/* Visible Count + Clear Like/Likes Label & Unique Readers */}
+        <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold tabular-nums tracking-wider text-foreground whitespace-nowrap">
+          <span>
+            {totalCount.toLocaleString()}{" "}
+            <span className="text-muted-foreground font-normal">
+              {totalCount === 1 ? "Like" : "Likes"}
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-muted-foreground/40">
+            ·
+          </span>
+          <span className="inline-flex items-center gap-1 text-[11px] font-normal text-muted-foreground/85">
+            <Users className="w-3 h-3 text-emerald-500/70 shrink-0" aria-hidden="true" />
+            <span>
+              {uniqueLikers.toLocaleString()}{" "}
+              {uniqueLikers === 1 ? "reader" : "readers"}
+            </span>
           </span>
         </span>
 

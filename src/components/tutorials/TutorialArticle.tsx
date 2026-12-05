@@ -17,7 +17,7 @@ export function TutorialArticle({
 }: TutorialArticleProps) {
 
   return (
-    <div className="space-y-24">
+    <div className="space-y-10">
       {sections.map((section, idx) => {
         const sectionId = section.heading.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
         const rawBlocks = section.blocks || [
@@ -38,17 +38,21 @@ export function TutorialArticle({
           <motion.section 
             key={idx} 
             id={sectionId} 
-            className="scroll-mt-32"
-            initial={{ opacity: 0, y: 20 }}
+            className="scroll-mt-28"
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.8, delay: 0.1 }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{ duration: 0.45, delay: 0.05 }}
           >
-            <h2 className="text-fluid-h2 font-display font-bold text-foreground mb-10 tracking-tight">
+            <h2
+              className={`text-[22px] sm:text-[26px] font-display font-bold tracking-tight leading-snug mb-4 text-zinc-900 dark:text-white ${
+                idx === 0 ? "mt-0" : "mt-12"
+              }`}
+            >
               {section.heading}
             </h2>
             
-            <div className="space-y-4">
+            <div className="space-y-1">
               {filteredBlocks.map((block, bIdx) => (
                 <div key={bIdx}>
                   <BlockRenderer block={block} language={language} />

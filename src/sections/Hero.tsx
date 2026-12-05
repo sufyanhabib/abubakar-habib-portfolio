@@ -1,10 +1,11 @@
-import { motion, useScroll, useTransform, useReducedMotion } from "motion/react";
+import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
-import { Github, Linkedin, Mail, Codepen, ArrowRight } from "lucide-react";
+import { Github, Linkedin, Mail, Codepen, ArrowRight, SlidersHorizontal, X } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
-import { useRef, Suspense, lazy } from "react";
+import { useRef, useState, Suspense, lazy } from "react";
 import { useSound } from "@/components/SoundProvider";
 import { DitherVectorCanvas } from "@/components/DitherVectorCanvas";
+import { TonalWaveDivider } from "@/components/ui/TonalWaveDivider";
 
 const LazyHeroGlobe = lazy(() => import("@/components/HeroGlobe").then(m => ({ default: m.HeroGlobe })));
 
@@ -13,6 +14,7 @@ export function Hero() {
   const containerRef = useRef<HTMLElement>(null);
   const shouldReduceMotion = useReducedMotion();
   const { playClick } = useSound();
+  const [isControlsOpen, setIsControlsOpen] = useState(false);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -30,7 +32,7 @@ export function Hero() {
       id="hero"
       data-section-id="hero"
       ref={containerRef}
-      className="relative min-h-screen flex items-center pt-24 pb-12 px-6 md:px-12 lg:px-24 overflow-hidden bg-background transition-colors duration-700"
+      className="relative min-h-screen flex items-center pt-24 pb-12 px-6 md:px-12 lg:px-24 overflow-hidden overflow-x-clip bg-background transition-colors duration-700"
     >
       {/* Dynamic Atmospheric Background */}
       <div className="absolute inset-0 z-0 text-foreground pointer-events-none">
@@ -58,37 +60,73 @@ export function Hero() {
             backgroundImage: "url('https://www.transparenttextures.com/patterns/carbon-fibre.png')",
           }}
         />
-
-        {/* Organic Layered Divider */}
-        <div className="absolute bottom-0 left-0 right-0 h-[25vh] z-0 pointer-events-none">
-          <svg
-            viewBox="0 0 1440 320"
-            className="absolute bottom-0 w-full h-full"
-            preserveAspectRatio="none"
-          >
-            <motion.path
-              style={{ y: shouldReduceMotion ? 0 : useTransform(scrollYProgress, [0, 1], [0, 40]) }}
-              className="fill-background/40 dark:fill-[#0d0d12]"
-              d="M0,160L48,176C96,192,192,224,288,224C384,224,480,192,576,165.3C672,139,768,117,864,128C960,139,1056,181,1152,197.3C1248,213,1344,203,1392,197.3L1440,192L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"
-            ></motion.path>
-          </svg>
-        </div>
       </div>
 
-      {/* Interactive Dot-Matrix Dither Vector Engine mounted directly at z-[5] with no CSS mask */}
+      {/* Interactive Dot-Matrix Dither Vector Engine with collapsible controls positioned cleanly above the bottom wave */}
       <DitherVectorCanvas
         dotSize={3.0}
         dotSpacing={18}
         ditherAlgorithm="bayer"
         preset="network-mesh"
-        showControls={true}
-        className="absolute inset-0 w-full h-full z-[5] pointer-events-none"
+        showControls={isControlsOpen}
+        className="absolute inset-0 w-full h-full z-auto pointer-events-none [&>div:has(button)]:!top-auto [&>div:has(button)]:!bottom-16 sm:[&>div:has(button)]:!bottom-20 [&>div:has(button)]:!right-16 sm:[&>div:has(button)]:!right-[4.5rem] [&>div:has(button)]:!left-auto [&>div:has(button)]:!translate-x-0 [&>div:has(button)]:!z-20 [&>div:has(button)]:!max-w-[calc(100vw-5.25rem)] [&>div:has(button)]:overflow-x-auto [&>div:has(button)]:whitespace-nowrap"
       />
+
+      {/* Collapsible Canvas Controls Toggle Pill (sits above TonalWaveDivider) */}
+      <div className="absolute bottom-16 sm:bottom-20 right-4 sm:right-6 z-20 flex items-center">
+        <AnimatePresence mode="wait" initial={false}>
+          {!isControlsOpen ? (
+            <motion.button
+              key="canvas-pill-collapsed"
+              type="button"
+              onClick={() => {
+                playClick();
+                setIsControlsOpen(true);
+              }}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              aria-expanded={false}
+              aria-label="Open canvas controls"
+              className="group cursor-pointer inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-background/80 dark:bg-[#0c1017]/80 backdrop-blur-md border border-foreground/15 dark:border-slate-700/60 text-xs font-mono font-medium text-foreground/85 dark:text-slate-200 shadow-lg shadow-black/25 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-300 transition-all duration-200"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400 transition-transform duration-200 group-hover:rotate-12" />
+              <span>Canvas</span>
+            </motion.button>
+          ) : (
+            <motion.button
+              key="canvas-pill-close"
+              type="button"
+              onClick={() => {
+                playClick();
+                setIsControlsOpen(false);
+              }}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              aria-expanded={true}
+              aria-label="Close canvas controls"
+              title="Close canvas controls"
+              className="cursor-pointer inline-flex items-center justify-center h-9 w-9 rounded-full bg-background/85 dark:bg-[#0c1017]/85 backdrop-blur-md border border-foreground/15 dark:border-slate-700/60 text-muted-foreground hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-300 shadow-lg shadow-black/25 transition-all duration-200"
+            >
+              <X className="h-4 w-4" />
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Subtle Left-Side Radial Vignette behind Hero Typography (keeps 3D globe & right-side dots bright) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-[6] bg-[radial-gradient(ellipse_62%_78%_at_24%_50%,hsl(var(--background)/0.92)_0%,hsl(var(--background)/0.72)_45%,transparent_80%)]"
+      />
+
+      {/* Layered Tonal Wave Transition into Main Content */}
+      <TonalWaveDivider
+        variant="hero"
+        className="absolute -bottom-[1px] left-0 right-0 z-[7]"
       />
 
       <div className="relative z-10 container-responsive grid grid-cols-1 lg:grid-cols-2 gap-12 items-center py-8 lg:py-0">

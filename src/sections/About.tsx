@@ -18,7 +18,7 @@ export function About() {
     <section
       id="about"
       data-section-id="about"
-      className="relative bg-background pt-32 pb-24 border-y border-foreground/5 scroll-mt-24"
+      className="relative bg-background pt-32 pb-24 border-b border-foreground/5 scroll-mt-24"
     >
       <div className="container-responsive space-y-24 lg:space-y-32 relative z-10">
         {/* Top Section: Narrative Storytelling */}

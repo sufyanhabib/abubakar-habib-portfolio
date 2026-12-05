@@ -1,24 +1,13 @@
+import { useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import {
-  AlertCircle,
-  ArrowLeft,
-  Bookmark,
-  Eye,
-  Heart,
-  LogIn,
-  RotateCcw,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Eye, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TutorialShell } from "./TutorialLayout";
 import { TableOfContents } from "./TableOfContents";
 import { TutorialHero } from "./TutorialHero";
 import { TutorialArticle, TutorialViewFilter } from "./TutorialArticle";
-import { TutorialComments } from "./TutorialComments";
-import { useState, useEffect } from "react";
+import { TopicLikeButton } from "@/components/ui/TopicLikeButton";
 import { Article, Language } from "@/types/tutorial";
-import { useFirebase } from "@/components/FirebaseProvider";
 import {
   type ArticleStatsRecord,
   type InlineEngagementError,
@@ -47,47 +36,10 @@ export function TutorialModal({
   onClose,
   language,
   onLanguageToggle,
-  initialFilter = "all",
   stats,
-  isBookmarked = false,
-  bookmarkLoading = false,
-  bookmarkError = null,
-  onDismissBookmarkError,
-  onToggleBookmark,
 }: TutorialModalProps) {
-  const { user, isAuthReady, authLoading, signInWithGoogle } = useFirebase();
-  const [, setViewFilter] = useState<TutorialViewFilter>(initialFilter);
-  const [authPrompt, setAuthPrompt] = useState<string | null>(null);
-
-  const {
-    hasLiked,
-    likeBusy,
-    toggleLike,
-    comments,
-    commentsLoading,
-    commentSubmitting,
-    deletingCommentId,
-    postComment,
-    deleteComment,
-    engagementError,
-    clearEngagementError,
-  } = useTutorialEngagement(article?.id ?? null, isOpen);
-
-  useEffect(() => {
-    setViewFilter(initialFilter);
-  }, [initialFilter, article]);
-
-  useEffect(() => {
-    if (user?.emailVerified) {
-      setAuthPrompt(null);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      setAuthPrompt(null);
-    }
-  }, [isOpen, article?.id]);
+  // Record live views when the tutorial modal opens
+  useTutorialEngagement(article?.id ?? null, isOpen);
 
   useEffect(() => {
     if (isOpen && article) {
@@ -117,32 +69,9 @@ export function TutorialModal({
   const liveViews = stats ? stats.views : article?.meta?.views ?? 0;
   const liveLikes = stats ? stats.likesCount : article?.meta?.likes ?? 0;
 
-  const handleLikeClick = async () => {
-    if (!user || !user.emailVerified) {
-      setAuthPrompt("Sign in with Google to like this tutorial.");
-      return;
-    }
-    setAuthPrompt(null);
-    await toggleLike();
-  };
-
-  const handleBookmarkClick = async () => {
-    if (!article) return;
-    if (!user || !user.emailVerified) {
-      setAuthPrompt("Sign in with Google to save tutorials to your bookmarks.");
-      return;
-    }
-    setAuthPrompt(null);
-    if (onToggleBookmark) {
-      await onToggleBookmark(article.id);
-    }
-  };
-
-  const activeError = engagementError || bookmarkError;
-  const handleDismissError = () => {
-    clearEngagementError();
-    onDismissBookmarkError?.();
-  };
+  // Format 6-digit padded hardware LED readout digits (e.g., 000007)
+  const paddedHits = String(Math.max(0, Math.floor(liveViews))).padStart(6, "0");
+  const firstActiveIdx = paddedHits.search(/[1-9]/);
 
   const structuredSections =
     article?.content?.[language] ||
@@ -221,6 +150,7 @@ export function TutorialModal({
                 size="icon"
                 className="sm:hidden rounded-2xl hover:bg-red-500/10 hover:text-red-500 transition-all duration-300"
                 onClick={onClose}
+                aria-label="Close tutorial"
               >
                 <X className="w-5 h-5" />
               </Button>
@@ -243,48 +173,11 @@ export function TutorialModal({
             </div>
 
             <div className="hidden sm:flex items-center gap-3 md:gap-4">
-              {/* Compact Header Like & Bookmark Controls */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleLikeClick()}
-                  disabled={likeBusy}
-                  aria-pressed={hasLiked}
-                  aria-label={hasLiked ? "Unlike tutorial" : "Like tutorial"}
-                  className={`cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-mono border transition-all disabled:opacity-60 ${
-                    hasLiked
-                      ? "bg-red-500/15 border-red-500/40 text-red-400"
-                      : "bg-muted/20 border-border/40 text-muted-foreground hover:text-foreground hover:border-border"
-                  }`}
-                >
-                  <Heart className={`w-3.5 h-3.5 ${hasLiked ? "fill-current" : ""}`} />
-                  <span>{liveLikes}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void handleBookmarkClick()}
-                  disabled={bookmarkLoading}
-                  aria-pressed={isBookmarked}
-                  aria-label={isBookmarked ? "Remove bookmark" : "Bookmark tutorial"}
-                  className={`cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-mono border transition-all disabled:opacity-60 ${
-                    isBookmarked
-                      ? "bg-primary/15 border-primary/40 text-primary"
-                      : "bg-muted/20 border-border/40 text-muted-foreground hover:text-foreground hover:border-border"
-                  }`}
-                >
-                  <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? "fill-current" : ""}`} />
-                  <span className="hidden md:inline">{isBookmarked ? "Saved" : "Save"}</span>
-                </button>
-              </div>
-
-              <div className="h-6 w-[1px] bg-border/30" />
-
               <div className="flex items-center p-1 bg-muted/20 border border-border/30 rounded-2xl backdrop-blur-sm">
                 <button
                   type="button"
                   onClick={() => language !== "hinglish" && onLanguageToggle()}
-                  className={`px-5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-500 ${
+                  className={`cursor-pointer px-5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-500 ${
                     language === "hinglish"
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                       : "text-muted-foreground hover:text-foreground"
@@ -295,7 +188,7 @@ export function TutorialModal({
                 <button
                   type="button"
                   onClick={() => language !== "english" && onLanguageToggle()}
-                  className={`px-5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-500 ${
+                  className={`cursor-pointer px-5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-500 ${
                     language === "english"
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                       : "text-muted-foreground hover:text-foreground"
@@ -312,76 +205,12 @@ export function TutorialModal({
                 size="icon"
                 className="rounded-2xl hover:bg-red-500/10 hover:text-red-500 transition-all duration-300"
                 onClick={onClose}
+                aria-label="Close tutorial"
               >
                 <X className="w-5 h-5" />
               </Button>
             </div>
           </header>
-
-          {/* Inline Auth Prompt or Localized Error Banner beneath header */}
-          {(authPrompt || activeError) && (
-            <div className="px-6 md:px-12 py-3 border-b border-border/30 bg-background/80 backdrop-blur-xl shrink-0">
-              <div className="max-w-4xl mx-auto space-y-2">
-                {authPrompt && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs bg-primary/10 border border-primary/25 text-foreground rounded-xl px-4 py-2.5">
-                    <span>{authPrompt}</span>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => void signInWithGoogle()}
-                        disabled={authLoading || !isAuthReady}
-                        className="rounded-lg h-8 px-3 text-[11px] font-mono gap-1.5 cursor-pointer"
-                      >
-                        <LogIn className="h-3.5 w-3.5" />
-                        {authLoading ? "Connecting..." : "Continue with Google"}
-                      </Button>
-                      <button
-                        type="button"
-                        onClick={() => setAuthPrompt(null)}
-                        className="p-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
-                        aria-label="Dismiss prompt"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {activeError && (
-                  <div
-                    role="alert"
-                    className="flex items-start justify-between gap-3 text-xs text-destructive bg-destructive/10 border border-destructive/25 rounded-xl px-4 py-2.5"
-                  >
-                    <div className="flex items-start gap-2 min-w-0">
-                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                      <p className="leading-relaxed">{activeError.message}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {activeError.retryAction && (
-                        <button
-                          type="button"
-                          onClick={activeError.retryAction}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-mono border border-destructive/30 hover:bg-destructive/15 transition-colors cursor-pointer"
-                        >
-                          <RotateCcw className="h-3 w-3" />
-                          Retry
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={handleDismissError}
-                        className="p-1 rounded-md hover:bg-destructive/15 transition-colors cursor-pointer"
-                        aria-label="Dismiss error"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
 
           {/* Main Reading Area */}
           <div
@@ -395,9 +224,6 @@ export function TutorialModal({
                 meta={article.meta}
                 language={language}
                 liveViews={liveViews}
-                isBookmarked={isBookmarked}
-                bookmarkLoading={bookmarkLoading}
-                onToggleBookmark={() => void handleBookmarkClick()}
               />
 
               <motion.div
@@ -418,45 +244,44 @@ export function TutorialModal({
                 ) : null}
               </motion.div>
 
-              {/* Footer Appreciation, Bookmark & Tags */}
-              <footer className="mt-24 pt-14 border-t border-border/50">
-                <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.97 }}
-                      disabled={likeBusy}
-                      onClick={() => void handleLikeClick()}
-                      className={`cursor-pointer flex items-center gap-3 px-7 py-3.5 rounded-2xl font-bold uppercase tracking-widest text-xs transition-all duration-300 disabled:opacity-60 ${
-                        hasLiked
-                          ? "bg-red-500 text-white shadow-xl shadow-red-500/20"
-                          : "bg-muted/30 border border-border/50 text-muted-foreground hover:border-red-500/30 hover:text-red-400"
-                      }`}
-                    >
-                      <Heart className={`w-4 h-4 ${hasLiked ? "fill-current" : ""}`} />
-                      {liveLikes} {liveLikes === 1 ? "Like" : "Likes"}
-                    </motion.button>
+              {/* Footer Appreciation, Retro Digital LED Hits Counter & Tags */}
+              <footer className="mt-24 pt-12 border-t border-border/50">
+                <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                  <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
+                    <TopicLikeButton
+                      slug={article.slug || article.id}
+                      category={article.meta.category}
+                      initialCount={liveLikes}
+                    />
 
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.97 }}
-                      disabled={bookmarkLoading}
-                      onClick={() => void handleBookmarkClick()}
-                      className={`cursor-pointer flex items-center gap-2.5 px-6 py-3.5 rounded-2xl font-bold uppercase tracking-widest text-xs transition-all duration-300 border disabled:opacity-60 ${
-                        isBookmarked
-                          ? "bg-primary/15 border-primary/40 text-primary"
-                          : "bg-muted/30 border-border/50 text-muted-foreground hover:border-primary/30 hover:text-primary"
-                      }`}
+                    {/* Retro Hardware Digital LED Hits Readout */}
+                    <div
+                      aria-label={`${liveViews} total hits`}
+                      className="inline-flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#090c11] border border-slate-800/90 shadow-inner"
                     >
-                      <Bookmark className={`w-4 h-4 ${isBookmarked ? "fill-current" : ""}`} />
-                      {isBookmarked ? "Saved" : "Bookmark"}
-                    </motion.button>
-
-                    <div className="inline-flex items-center gap-2 px-4 py-3 text-[11px] font-mono text-muted-foreground uppercase tracking-widest">
-                      <Eye className="w-4 h-4 text-primary/60" />
-                      {liveViews} {liveViews === 1 ? "view" : "views"}
+                      <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-slate-500 select-none">
+                        # of hits
+                      </span>
+                      <div className="inline-flex items-center gap-[3px]" aria-hidden="true">
+                        {paddedHits.split("").map((digit, index) => {
+                          const isActive =
+                            firstActiveIdx !== -1
+                              ? index >= firstActiveIdx
+                              : index === paddedHits.length - 1;
+                          return (
+                            <span
+                              key={index}
+                              className={`inline-flex items-center justify-center w-[18px] h-[24px] rounded-[4px] bg-[#05070a] border border-slate-800/80 font-mono text-xs font-bold tabular-nums leading-none ${
+                                isActive
+                                  ? "text-emerald-400 drop-shadow-[0_0_6px_rgba(16,185,129,0.55)]"
+                                  : "text-slate-700/90"
+                              }`}
+                            >
+                              {digit}
+                            </span>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
 
@@ -472,20 +297,8 @@ export function TutorialModal({
                   </div>
                 </div>
 
-                {/* Real-Time Discussion / Q&A */}
-                <TutorialComments
-                  comments={comments}
-                  loading={commentsLoading}
-                  submitting={commentSubmitting}
-                  deletingCommentId={deletingCommentId}
-                  error={engagementError}
-                  onDismissError={clearEngagementError}
-                  onPostComment={postComment}
-                  onDeleteComment={deleteComment}
-                />
-
                 {/* Next Steps / Continue Learning */}
-                <div className="mt-24 p-12 rounded-[2.5rem] bg-gradient-to-br from-primary/10 via-transparent to-primary/5 border border-primary/10 relative overflow-hidden group">
+                <div className="mt-16 p-12 rounded-[2.5rem] bg-gradient-to-br from-primary/10 via-transparent to-primary/5 border border-primary/10 relative overflow-hidden group">
                   <div className="absolute top-0 right-0 p-12 opacity-5 group-hover:opacity-10 transition-opacity duration-700">
                     <Sparkles className="w-48 h-48 -rotate-12 text-primary" />
                   </div>

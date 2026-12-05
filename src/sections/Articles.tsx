@@ -12,6 +12,7 @@ import {
   useUserBookmarks,
 } from "@/hooks/useArticleEngagement";
 import { usePortfolioContent } from "@/hooks/usePortfolioContent";
+import { NetworkSignalArc } from "@/components/ui/NetworkSignalArc";
 
 const categories = ["All", "Frontend", "Networking", "Systems", "AI", "Tutorials"];
 
@@ -116,8 +117,14 @@ export function Articles() {
     <section
       id="articles"
       data-section-id="articles"
-      className="py-24 md:py-32 bg-background relative scroll-mt-24"
+      className="py-24 md:py-32 bg-background relative overflow-hidden scroll-mt-24"
     >
+      {/* Signature Network Topology Schematic Backdrop */}
+      <NetworkSignalArc
+        activeCategory={activeCategory}
+        className="hidden md:block absolute top-6 right-0 lg:right-4 w-[480px] lg:w-[620px] xl:w-[680px] h-[225px] lg:h-[290px] xl:h-[318px] z-0 opacity-75 dark:opacity-85"
+      />
+
       <div className="container-responsive relative z-10">
         {/* Header + Language Switcher */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">

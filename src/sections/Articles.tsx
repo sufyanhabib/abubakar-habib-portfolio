@@ -1,9 +1,9 @@
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Bookmark, Eye, Heart, Languages, Sparkles } from "lucide-react";
-import { portfolioData } from "@/data/portfolio";
 import { useSound } from "@/components/SoundProvider";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { TutorialModal } from "@/components/tutorials/TutorialModal";
 import { Article, Language } from "@/types/tutorial";
 import { useFirebase } from "@/components/FirebaseProvider";
@@ -11,11 +11,16 @@ import {
   useAllArticleStats,
   useUserBookmarks,
 } from "@/hooks/useArticleEngagement";
+import { usePortfolioContent } from "@/hooks/usePortfolioContent";
 
 const categories = ["All", "Frontend", "Networking", "Systems", "AI", "Tutorials"];
 
+function getArticleSlug(article: Article): string {
+  return article.slug || article.id;
+}
+
 export function Articles() {
-  const { articles } = portfolioData as { articles: Article[] };
+  const { articles, loadingArticles } = usePortfolioContent({ includeDrafts: false });
   const { playClick } = useSound();
   const { user } = useFirebase();
   const statsMap = useAllArticleStats();
@@ -27,14 +32,51 @@ export function Articles() {
     toggleBookmark,
   } = useUserBookmarks();
 
+  const { slug } = useParams<{ slug?: string }>();
+  const navigate = useNavigate();
+
   const [activeCategory, setActiveCategory] = useState("All");
-  const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [language, setLanguage] = useState<Language>(() => {
     if (typeof window !== "undefined") {
       return (localStorage.getItem("preferred_lang") as Language) || "hinglish";
     }
     return "hinglish";
   });
+
+  const selectedArticle = useMemo(() => {
+    if (!slug) return null;
+    let decodedSlug = slug;
+    try {
+      decodedSlug = decodeURIComponent(slug);
+    } catch {
+      decodedSlug = slug;
+    }
+    return (
+      articles.find(
+        (article: Article) =>
+          article.slug === decodedSlug || article.id === decodedSlug
+      ) ?? null
+    );
+  }, [articles, slug]);
+
+  // Redirect cleanly to /#articles if an invalid article slug is visited (after Firestore loads)
+  useEffect(() => {
+    if (slug && !loadingArticles && !selectedArticle) {
+      navigate("/#articles", { replace: true });
+    }
+  }, [slug, loadingArticles, selectedArticle, navigate]);
+
+  const handleOpenArticle = useCallback(
+    (article: Article) => {
+      playClick();
+      navigate(`/articles/${encodeURIComponent(getArticleSlug(article))}`);
+    },
+    [navigate, playClick]
+  );
+
+  const handleCloseArticle = useCallback(() => {
+    navigate("/#articles");
+  }, [navigate]);
 
   useEffect(() => {
     localStorage.setItem("preferred_lang", language);
@@ -248,10 +290,7 @@ export function Articles() {
                 <Button
                   type="button"
                   className="cursor-pointer rounded-full bg-primary text-primary-foreground hover:opacity-90 px-6 h-10 text-xs font-mono uppercase tracking-wider"
-                  onClick={() => {
-                    setSelectedArticle(featuredArticle);
-                    playClick();
-                  }}
+                  onClick={() => handleOpenArticle(featuredArticle)}
                 >
                   Read tutorial
                   <ArrowRight className="ml-2 h-3.5 w-3.5" />
@@ -279,10 +318,7 @@ export function Articles() {
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.05, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   className="group cursor-pointer flex flex-col h-full"
-                  onClick={() => {
-                    setSelectedArticle(article);
-                    playClick();
-                  }}
+                  onClick={() => handleOpenArticle(article)}
                 >
                   <div className="relative flex-1 bg-foreground/[0.02] hover:bg-foreground/[0.04] border border-foreground/10 rounded-3xl p-6 sm:p-7 transition-all duration-300 flex flex-col">
                     <div className="flex items-center justify-between gap-2 mb-4">
@@ -338,7 +374,7 @@ export function Articles() {
       <TutorialModal
         article={selectedArticle as Article}
         isOpen={!!selectedArticle}
-        onClose={() => setSelectedArticle(null)}
+        onClose={handleCloseArticle}
         language={language}
         onLanguageToggle={toggleLanguage}
         stats={selectedArticle ? statsMap[selectedArticle.id] : undefined}

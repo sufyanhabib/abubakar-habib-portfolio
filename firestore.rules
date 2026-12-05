@@ -70,9 +70,9 @@ service cloud.firestore {
     }
 
     function isValidContactMessage(data) {
-      return data.keys().hasAll(['senderUid', 'senderName', 'senderEmail', 'message', 'status', 'createdAt', 'updatedAt']) &&
+      return data.keys().hasAll(['senderName', 'senderEmail', 'message', 'status', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['senderUid', 'senderName', 'senderEmail', 'message', 'status', 'createdAt', 'updatedAt']) &&
-        isValidId(data.senderUid) &&
+        (!('senderUid' in data) || isValidId(data.senderUid)) &&
         data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 100 &&
         isValidEmail(data.senderEmail) &&
         data.message is string && data.message.size() >= 10 && data.message.size() <= 2000 &&
@@ -119,6 +119,39 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidProject(data) {
+      return data.keys().hasAll(['title', 'slug', 'description', 'techStack', 'featured', 'status', 'order', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'slug', 'description', 'techStack', 'liveUrl', 'githubUrl', 'featured', 'status', 'order', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        isValidId(data.slug) &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 1000 &&
+        data.techStack is list && data.techStack.size() <= 20 &&
+        (data.techStack.size() == 0 || (data.techStack[0] is string && data.techStack[0].size() >= 1 && data.techStack[0].size() <= 50)) &&
+        (!('liveUrl' in data) || (data.liveUrl is string && data.liveUrl.size() <= 500)) &&
+        (!('githubUrl' in data) || (data.githubUrl is string && data.githubUrl.size() <= 500)) &&
+        data.featured is bool &&
+        data.status is string && data.status in ['published', 'draft'] &&
+        data.order is number && data.order >= 0 && data.order <= 100000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll(['title', 'slug', 'category', 'summary', 'content', 'tags', 'readTime', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'slug', 'category', 'summary', 'content', 'tags', 'readTime', 'status', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        isValidId(data.slug) &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 600 &&
+        data.content is string && data.content.size() >= 20 && data.content.size() <= 50000 &&
+        data.tags is list && data.tags.size() <= 15 &&
+        (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() >= 1 && data.tags[0].size() <= 40)) &&
+        data.readTime is string && data.readTime.size() >= 2 && data.readTime.size() <= 40 &&
+        data.status is string && data.status in ['published', 'draft'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // Collection: /users/{userId} (PII Isolated)
     // =========================================================================
@@ -149,52 +182,38 @@ service cloud.firestore {
 
     // =========================================================================
     // Collection: /contactMessages/{messageId}
+    // Public create with strict validation; strictly admin-only read/update/delete
     // =========================================================================
     match /contactMessages/{messageId} {
-      // Single-doc read: sender or admin
-      allow get: if isVerifiedUser() &&
-        isValidId(messageId) &&
-        (existing().senderUid == request.auth.uid || isAdmin());
+      // Single-doc read: admin only
+      allow get: if isVerifiedUser() && isValidId(messageId) && isAdmin();
 
-      // Secure List Queries: zero get()/exists() calls; explicit resource.data check
-      allow list: if isVerifiedUser() &&
-        (resource.data.senderUid == request.auth.uid || isBootstrapAdmin());
+      // Secure List Queries: pure token check (zero get()/exists() DB reads) restricted to bootstrap admin
+      allow list: if isBootstrapAdmin();
 
-      // Denial-of-Wallet order: (1) Auth -> (2) Static Validation -> (3) Relational exists()
-      allow create: if isVerifiedUser() &&
-        isValidId(messageId) &&
+      // Public create: no login required; strict schema, bounds, status='new', and server timestamps
+      allow create: if isValidId(messageId) &&
         isValidContactMessage(incoming()) &&
-        incoming().senderUid == request.auth.uid &&
-        incoming().senderEmail == request.auth.token.email &&
+        (!('senderUid' in incoming()) || (isVerifiedUser() && incoming().senderUid == request.auth.uid)) &&
         incoming().status == 'new' &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        exists(/databases/$(database)/documents/users/$(incoming().senderUid));
+        incoming().updatedAt == request.time;
 
-      // Action-Based Update Pattern + Terminal State Locking + Immortal Fields
+      // Admin-only status triage with Anti-Update-Gap and Immortal Fields protection
       allow update: if isVerifiedUser() &&
         isValidId(messageId) &&
         isValidContactMessage(incoming()) &&
-        incoming().senderUid == existing().senderUid &&
+        isAdmin() &&
+        (!('senderUid' in existing()) ? !('senderUid' in incoming()) : ('senderUid' in incoming() && incoming().senderUid == existing().senderUid)) &&
+        incoming().senderName == existing().senderName &&
         incoming().senderEmail == existing().senderEmail &&
+        incoming().message == existing().message &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        (existing().status != 'archived' || isAdmin()) &&
-        (
-          // Tier 1 (Admin): Transition message status
-          (isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
-          // Tier 2 (Sender): Edit message body/name only while status is still 'new'
-          (existing().senderUid == request.auth.uid &&
-            existing().status == 'new' &&
-            incoming().status == 'new' &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['senderName', 'message', 'updatedAt']))
-        );
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
 
-      // Sender can retract own 'new' message, or admin can delete any message
-      allow delete: if isVerifiedUser() &&
-        isValidId(messageId) &&
-        ((existing().senderUid == request.auth.uid && existing().status == 'new') || isAdmin());
+      // Admin-only delete
+      allow delete: if isVerifiedUser() && isValidId(messageId) && isAdmin();
     }
 
     // =========================================================================
@@ -344,6 +363,83 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() &&
         isValidId(commentId) &&
         (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    // =========================================================================
+    // Collection: /projects/{projectId} (CMS Portfolio Projects)
+    // =========================================================================
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) &&
+        (resource == null || existing().status == 'published' || isAdmin());
+
+      // Secure List Queries: published items publicly queryable; drafts strictly restricted to bootstrap admin
+      allow list: if resource.data.status == 'published' || isBootstrapAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'slug',
+          'description',
+          'techStack',
+          'liveUrl',
+          'githubUrl',
+          'featured',
+          'status',
+          'order',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(projectId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /articles/{articleId} (CMS Portfolio Articles & Tutorials)
+    // =========================================================================
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) &&
+        (resource == null || existing().status == 'published' || isAdmin());
+
+      // Secure List Queries: published items publicly queryable; drafts strictly restricted to bootstrap admin
+      allow list: if resource.data.status == 'published' || isBootstrapAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(articleId) &&
+        isValidArticle(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(articleId) &&
+        isValidArticle(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'slug',
+          'category',
+          'summary',
+          'content',
+          'tags',
+          'readTime',
+          'status',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(articleId) && isAdmin();
     }
   }
 }

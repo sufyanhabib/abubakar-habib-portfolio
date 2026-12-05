@@ -2,7 +2,7 @@ import { portfolioData } from "@/data/portfolio";
 import { SHINOBI_IMAGES } from "@/constants/assetRegistry";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { Suspense, lazy } from "react";
 
 const LazyLocationCard = lazy(() =>
@@ -47,7 +47,10 @@ export function About() {
                   transition={{ duration: 0.6, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
                   className="relative pl-6 sm:pl-8 border-l-2 border-primary/20 hover:border-primary/60 transition-colors duration-300"
                 >
-                  <div className="absolute -left-[6px] top-1.5 w-2.5 h-2.5 bg-background border-2 border-primary rotate-45" />
+                  <div
+                    aria-hidden="true"
+                    className="absolute -left-[1px] top-[3px] -translate-x-1/2 w-2.5 h-2.5 bg-background border-2 border-primary rotate-45 ring-2 ring-background z-10"
+                  />
                   <span className="block text-xs font-mono uppercase tracking-[0.2em] text-primary mb-2 font-semibold">
                     {labels[i] || `0${i + 1}. Chapter`}
                   </span>
@@ -69,36 +72,41 @@ export function About() {
                   to="/dossier"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative block p-6 sm:p-8 rounded-2xl bg-foreground/[0.02] hover:bg-foreground/[0.04] border border-dashed border-emerald-500/40 hover:border-emerald-400 transition-all duration-500 overflow-hidden"
+                  className="group relative block p-6 sm:p-8 rounded-2xl bg-foreground/[0.02] hover:bg-foreground/[0.04] border border-dashed border-foreground/15 hover:border-foreground/35 transition-all duration-500 overflow-hidden"
                 >
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 opacity-[0.04] group-hover:opacity-[0.09] transition-opacity duration-500"
+                    className="pointer-events-none absolute inset-0 opacity-[0.06] group-hover:opacity-[0.11] transition-opacity duration-500"
                   >
                     <img
                       src={SHINOBI_IMAGES.ornaments.ornament5}
-                      className="absolute -right-10 -bottom-10 w-56 grayscale rotate-12 group-hover:rotate-6 transition-transform duration-700"
+                      className="absolute -right-6 -bottom-10 w-52 grayscale rotate-6 group-hover:rotate-3 transition-transform duration-700"
                       alt=""
                     />
                   </div>
 
-                  <div className="relative z-10 flex items-center justify-between gap-6">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.25em] text-emerald-500">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>Classified Alternate View</span>
+                  <div className="relative z-10 flex items-center justify-between gap-4 sm:gap-6">
+                    <div className="space-y-2 min-w-0">
+                      <div className="flex items-center gap-2.5 text-[10px] font-mono uppercase tracking-[0.28em] text-muted-foreground">
+                        <span className="h-2 w-2 rounded-full bg-muted-foreground/70 group-hover:bg-foreground transition-colors" />
+                        <span>Classified Directive</span>
                       </div>
-                      <h4 className="text-xl sm:text-2xl font-display font-black uppercase italic -skew-x-6 tracking-tight text-foreground group-hover:text-emerald-400 transition-colors">
+                      <h4 className="text-xl sm:text-2xl font-display font-black uppercase italic -skew-x-6 tracking-tight text-foreground">
                         Archived Shinobi Dossier
                       </h4>
-                      <div className="flex items-center gap-3 text-[11px] font-mono text-muted-foreground">
-                        <span>Status: Open archive</span>
-                        <span className="opacity-40">//</span>
-                        <span>Custom Cursor Physics</span>
-                      </div>
                     </div>
-                    <div className="h-12 w-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">
-                      <ArrowUpRight className="w-5 h-5" />
+                    <div className="flex items-center gap-4 shrink-0">
+                      <div className="hidden sm:block text-right">
+                        <span className="block text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
+                          Status
+                        </span>
+                        <span className="block text-xs font-mono font-semibold tracking-wider text-foreground">
+                          ACTIVE_LINK
+                        </span>
+                      </div>
+                      <div className="h-12 w-12 rounded-2xl bg-foreground text-background flex items-center justify-center shrink-0 shadow-[0_0_24px_rgba(255,255,255,0.16)] dark:shadow-[0_0_24px_rgba(255,255,255,0.22)] transition-transform duration-300 group-hover:scale-105 group-hover:-translate-y-0.5">
+                        <ExternalLink className="w-5 h-5 stroke-[2.2]" />
+                      </div>
                     </div>
                   </div>
                 </Link>

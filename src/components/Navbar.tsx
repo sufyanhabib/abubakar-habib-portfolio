@@ -6,20 +6,23 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSound } from "@/components/SoundProvider";
 import { cn } from "@/lib/utils";
 import { useActiveSectionObserver } from "@/hooks/useActiveSectionObserver";
+import { useLocation, useNavigate } from "react-router-dom";
 import { portfolioData } from "@/data/portfolio";
 
 const navLinks = [
-  { name: "About", href: "#about", id: "about" },
-  { name: "Skills", href: "#skills", id: "skills" },
-  { name: "Experience", href: "#experience", id: "experience" },
-  { name: "Projects", href: "#projects", id: "projects" },
-  { name: "Articles", href: "#articles", id: "articles" },
-  { name: "Contact", href: "#contact", id: "contact" },
+  { name: "About", href: "/#about", id: "about" },
+  { name: "Skills", href: "/#skills", id: "skills" },
+  { name: "Experience", href: "/#experience", id: "experience" },
+  { name: "Projects", href: "/#projects", id: "projects" },
+  { name: "Articles", href: "/#articles", id: "articles" },
+  { name: "Contact", href: "/#contact", id: "contact" },
 ];
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const { isMuted, toggleMute, playClick } = useSound();
   
@@ -60,18 +63,56 @@ export function Navbar() {
     };
   }, [isMobileMenuOpen]);
 
-  const handleLinkClick = useCallback((e: React.MouseEvent, id: string) => {
-    e.preventDefault();
-    playClick();
-    scrollToSection(id);
-  }, [playClick, scrollToSection]);
+  const effectiveActiveSection = location.pathname.startsWith("/articles/")
+    ? "articles"
+    : activeSection;
 
-  const handleMobileLinkClick = useCallback((e: React.MouseEvent, id: string) => {
-    e.preventDefault();
-    setIsMobileMenuOpen(false);
-    playClick();
-    scrollToSection(id);
-  }, [playClick, scrollToSection]);
+  const navigateToSection = useCallback(
+    (id: string) => {
+      if (id === "hero") {
+        if (location.pathname !== "/") {
+          navigate("/");
+        } else {
+          if (location.hash) {
+            navigate("/", { state: { fromNavbarScroll: true } });
+          }
+          scrollToSection("hero");
+        }
+        return;
+      }
+
+      const targetHash = `#${id}`;
+      if (location.pathname !== "/") {
+        navigate(`/${targetHash}`);
+        return;
+      }
+
+      if (location.hash !== targetHash) {
+        navigate(`/${targetHash}`, { state: { fromNavbarScroll: true } });
+      }
+      scrollToSection(id);
+    },
+    [location.pathname, location.hash, navigate, scrollToSection]
+  );
+
+  const handleLinkClick = useCallback(
+    (e: React.MouseEvent, id: string) => {
+      e.preventDefault();
+      playClick();
+      navigateToSection(id);
+    },
+    [playClick, navigateToSection]
+  );
+
+  const handleMobileLinkClick = useCallback(
+    (e: React.MouseEvent, id: string) => {
+      e.preventDefault();
+      setIsMobileMenuOpen(false);
+      playClick();
+      navigateToSection(id);
+    },
+    [playClick, navigateToSection]
+  );
 
   return (
     <nav
@@ -88,7 +129,7 @@ export function Navbar() {
 
       <div className="container-responsive flex items-center justify-between">
         <motion.a
-          href="#hero"
+          href="/"
           onClick={(e) => handleLinkClick(e, "hero")}
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
@@ -101,7 +142,7 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-8">
           <div className="flex items-center gap-6 relative">
             {navLinks.map((link, i) => {
-              const isActive = activeSection === link.id;
+              const isActive = effectiveActiveSection === link.id;
               return (
                 <motion.a
                   key={link.name}
@@ -159,7 +200,7 @@ export function Navbar() {
               className="rounded-full hover:border-primary/50 transition-colors"
               onClick={(e) => handleLinkClick(e, "contact")}
             >
-              <a href="#contact">Hire me</a>
+              <a href="/#contact">Hire me</a>
             </Button>
           </div>
         </div>
@@ -230,11 +271,11 @@ export function Navbar() {
                   onClick={(e) => handleMobileLinkClick(e, link.id)}
                   className={cn(
                     "text-3xl font-display font-bold tracking-tight transition-colors py-2 flex items-center justify-between",
-                    activeSection === link.id ? "text-primary" : "text-foreground/80 hover:text-primary"
+                    effectiveActiveSection === link.id ? "text-primary" : "text-foreground/80 hover:text-primary"
                   )}
                 >
                   <span>{link.name}</span>
-                  {activeSection === link.id && (
+                  {effectiveActiveSection === link.id && (
                     <motion.div
                       layoutId="mobileActiveDot"
                       className="w-2.5 h-2.5 rounded-full bg-primary"
@@ -281,7 +322,7 @@ export function Navbar() {
                   asChild 
                   onClick={(e) => handleMobileLinkClick(e, "contact")}
                 >
-                  <a href="#contact">Hire me</a>
+                  <a href="/#contact">Hire me</a>
                 </Button>
               </div>
             </div>

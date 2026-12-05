@@ -68,9 +68,39 @@ export const BLUEPRINT_LIMITS = {
     contentMin: 2,
     contentMax: 1000,
   },
+  project: {
+    titleMin: 2,
+    titleMax: 120,
+    descriptionMin: 5,
+    descriptionMax: 1000,
+    techStackMaxItems: 20,
+    techStackItemMin: 1,
+    techStackItemMax: 50,
+    urlMax: 500,
+    orderMin: 0,
+    orderMax: 100000,
+    statuses: ['published', 'draft'] as const,
+  },
+  article: {
+    titleMin: 2,
+    titleMax: 200,
+    categoryMin: 2,
+    categoryMax: 60,
+    summaryMin: 10,
+    summaryMax: 600,
+    contentMin: 20,
+    contentMax: 50000,
+    tagsMaxItems: 15,
+    tagMin: 1,
+    tagMax: 40,
+    readTimeMin: 2,
+    readTimeMax: 40,
+    statuses: ['published', 'draft'] as const,
+  },
 } as const;
 
 export type ContactMessageStatus = (typeof BLUEPRINT_LIMITS.contactMessage.statuses)[number];
+export type ContentStatus = (typeof BLUEPRINT_LIMITS.project.statuses)[number];
 
 export enum OperationType {
   CREATE = 'create',

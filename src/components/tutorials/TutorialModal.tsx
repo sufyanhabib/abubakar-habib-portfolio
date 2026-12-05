@@ -24,6 +24,7 @@ import {
   type InlineEngagementError,
   useTutorialEngagement,
 } from "@/hooks/useArticleEngagement";
+import { parseMarkdownToSections } from "@/hooks/usePortfolioContent";
 
 interface TutorialModalProps {
   article: Article;
@@ -99,6 +100,20 @@ export function TutorialModal({
     };
   }, [isOpen, article]);
 
+  useEffect(() => {
+    if (!isOpen || !article) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, article, onClose]);
+
   const liveViews = stats ? stats.views : article?.meta?.views ?? 0;
   const liveLikes = stats ? stats.likesCount : article?.meta?.likes ?? 0;
 
@@ -129,7 +144,20 @@ export function TutorialModal({
     onDismissBookmarkError?.();
   };
 
-  const sections = article?.content?.[language] || [];
+  const structuredSections =
+    article?.content?.[language] ||
+    article?.content?.english ||
+    article?.content?.hinglish ||
+    [];
+  const sections =
+    structuredSections.length > 0
+      ? structuredSections
+      : article?.rawContent
+      ? parseMarkdownToSections(
+          article.rawContent,
+          article.title?.[language] || article.title?.english || "Article"
+        )
+      : [];
   const tocItems = sections.map((section) => ({
     id: section.heading
       .toLowerCase()
@@ -378,10 +406,16 @@ export function TutorialModal({
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.5, ease: "easeOut" }}
               >
-                <TutorialArticle
-                  sections={article.content[language]}
-                  language={language}
-                />
+                {sections.length > 0 ? (
+                  <TutorialArticle
+                    sections={sections}
+                    language={language}
+                  />
+                ) : article.rawContent ? (
+                  <div className="prose prose-invert max-w-none whitespace-pre-wrap text-base sm:text-lg leading-relaxed text-foreground/90 font-light">
+                    {article.rawContent}
+                  </div>
+                ) : null}
               </motion.div>
 
               {/* Footer Appreciation, Bookmark & Tags */}

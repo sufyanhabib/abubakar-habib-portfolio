@@ -47,12 +47,12 @@
     },
     "ContactMessage": {
       "title": "ContactMessage",
-      "description": "Contact inquiry submitted by an authenticated portfolio visitor and managed by the portfolio owner.",
+      "description": "Contact inquiry submitted by a public portfolio visitor and managed strictly by the portfolio administrator.",
       "type": "object",
       "properties": {
         "senderUid": {
           "type": "string",
-          "description": "Firebase Auth UID of the authenticated sender referencing /users/{senderUid}.",
+          "description": "Optional Firebase Auth UID if submitted by an authenticated user.",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
@@ -66,7 +66,7 @@
         "senderEmail": {
           "type": "string",
           "format": "email",
-          "description": "Verified sender email address.",
+          "description": "Sender email address.",
           "minLength": 3,
           "maxLength": 254,
           "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
@@ -93,7 +93,7 @@
           "description": "Server timestamp when the message was last updated."
         }
       },
-      "required": ["senderUid", "senderName", "senderEmail", "message", "status", "createdAt", "updatedAt"]
+      "required": ["senderName", "senderEmail", "message", "status", "createdAt", "updatedAt"]
     },
     "AdminRecord": {
       "title": "AdminRecord",
@@ -258,6 +258,136 @@
         }
       },
       "required": ["articleId", "authorUid", "authorName", "content", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Portfolio project managed via the admin Content Manager; published items are publicly readable and drafts are admin-only.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title of the project.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-safe unique identifier for the project.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "description": "Summary description of the project.",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "techStack": {
+          "type": "array",
+          "description": "List of technologies used (up to 20 items, each 1..50 chars)."
+        },
+        "liveUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Optional live demo URL.",
+          "maxLength": 500
+        },
+        "githubUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Optional source code repository URL.",
+          "maxLength": 500
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the project is highlighted as featured."
+        },
+        "status": {
+          "type": "string",
+          "description": "Publication visibility status.",
+          "enum": ["published", "draft"]
+        },
+        "order": {
+          "type": "number",
+          "description": "Display sort priority (0..100000, lower appears first)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when the project was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the project was last updated."
+        }
+      },
+      "required": ["title", "slug", "description", "techStack", "featured", "status", "order", "createdAt", "updatedAt"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Tutorial or technical article managed via the admin Content Manager; published items are publicly readable and drafts are admin-only.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Title of the article or tutorial.",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-safe route slug (/articles/:slug).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Topic category (e.g., Frontend, Networking, Systems, AI, Tutorials).",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short excerpt displayed on article cards and previews.",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "content": {
+          "type": "string",
+          "description": "Full markdown or plain-text tutorial content.",
+          "minLength": 20,
+          "maxLength": 50000
+        },
+        "tags": {
+          "type": "array",
+          "description": "List of article tags (up to 15 items, each 1..40 chars)."
+        },
+        "readTime": {
+          "type": "string",
+          "description": "Estimated reading time label (e.g., '8 min read').",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "description": "Publication visibility status.",
+          "enum": ["published", "draft"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when the article was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the article was last updated."
+        }
+      },
+      "required": ["title", "slug", "category", "summary", "content", "tags", "readTime", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -267,7 +397,7 @@
     },
     "/contactMessages/{messageId}": {
       "schema": { "$ref": "#/entities/ContactMessage" },
-      "description": "Contact inquiries submitted by verified users; readable and manageable by the sender (own messages) and portfolio owner."
+      "description": "Publicly submittable contact inquiries; reading, listing, updating, and deleting are strictly restricted to administrators."
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
@@ -288,6 +418,14 @@
     "/articleComments/{commentId}": {
       "schema": { "$ref": "#/entities/ArticleComment" },
       "description": "Publicly readable tutorial Q&A comments authored by verified users with author/admin delete controls."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Portfolio projects; published entries are publicly readable while drafts and all write operations are restricted to administrators."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Portfolio articles and tutorials; published entries are publicly readable while drafts and all write operations are restricted to administrators."
     }
   }
 }

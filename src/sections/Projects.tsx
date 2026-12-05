@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Section } from "@/components/Section";
-import { portfolioData } from "@/data/portfolio";
 import { ProjectCard } from "@/components/ProjectCard";
+import { usePortfolioContent } from "@/hooks/usePortfolioContent";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,11 +9,12 @@ const INITIAL_PROJECT_COUNT = 6;
 
 export function Projects() {
   const [showAll, setShowAll] = useState(false);
+  const { projects } = usePortfolioContent({ includeDrafts: false });
 
-  const totalCount = portfolioData.projects.length;
+  const totalCount = projects.length;
   const visibleProjects = showAll
-    ? portfolioData.projects
-    : portfolioData.projects.slice(0, INITIAL_PROJECT_COUNT);
+    ? projects
+    : projects.slice(0, INITIAL_PROJECT_COUNT);
 
   return (
     <Section
@@ -23,7 +24,7 @@ export function Projects() {
     >
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
         {visibleProjects.map((project) => (
-          <ProjectCard key={project.title} project={project} />
+          <ProjectCard key={project.id} project={project} />
         ))}
       </div>
 

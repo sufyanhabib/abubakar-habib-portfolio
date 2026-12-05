@@ -21,7 +21,7 @@ export const portfolioData = {
     name: "Abubakar Habib",
     title: "Frontend Developer | Network Engineer | Aspiring AI Engineer",
     location: "Bihar, India",
-    email: "sufyanhabib80@gmail.com",
+    email: "habibstack@outlook.com",
     github: "https://github.com/sufyanhabib",
     linkedin: "#", // Placeholder
     codepen: "https://codepen.io/sufyanhabib",

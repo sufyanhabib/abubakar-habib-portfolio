@@ -11,22 +11,83 @@ import { SoundProvider } from "@/components/SoundProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { FirebaseProvider } from "@/components/FirebaseProvider";
 import { NinjaProfilePage } from "@/pages/NinjaProfilePage";
-import { useLayoutEffect } from "react";
+import { AdminPage } from "@/pages/AdminPage";
+import { findSectionElement, normalizeSectionId } from "@/hooks/useActiveSectionObserver";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { MotionConfig } from "motion/react";
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
+const NAVBAR_HEADER_OFFSET = 85;
+
+function scrollToHashTarget(rawHash: string, behavior: ScrollBehavior = "smooth") {
+  const targetId = normalizeSectionId(rawHash);
+  if (!targetId) return;
+
+  if (targetId === "hero") {
+    window.scrollTo({ top: 0, behavior });
+    return;
+  }
+
+  const el = findSectionElement(targetId);
+  if (!el) return;
+
+  const targetY = el.getBoundingClientRect().top + window.scrollY - NAVBAR_HEADER_OFFSET + 4;
+  window.scrollTo({
+    top: Math.max(0, targetY),
+    behavior,
+  });
+}
+
+function RouteScrollManager() {
+  const { pathname, hash, state } = useLocation();
+  const prevPathnameRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
-    // Disable browser scroll restoration
-    if ('scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'manual';
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
     }
-    
-    // Force scroll to top on route change or refresh
-    window.scrollTo(0, 0);
-  }, [pathname]);
+  }, []);
+
+  useEffect(() => {
+    const prevPathname = prevPathnameRef.current;
+    prevPathnameRef.current = pathname;
+
+    // Keep underlying portfolio scroll position intact while an article modal route is active
+    if (pathname.startsWith("/articles/")) {
+      return;
+    }
+
+    const navState = state as { fromNavbarScroll?: boolean } | null;
+
+    if (pathname === "/" && hash) {
+      if (navState?.fromNavbarScroll) {
+        return;
+      }
+
+      let rafId = 0;
+      const delay = prevPathname?.startsWith("/articles/") ? 80 : 40;
+      const timerId = window.setTimeout(() => {
+        rafId = window.requestAnimationFrame(() => {
+          scrollToHashTarget(hash, "smooth");
+        });
+      }, delay);
+
+      return () => {
+        window.clearTimeout(timerId);
+        if (rafId) window.cancelAnimationFrame(rafId);
+      };
+    }
+
+    // Returning from /articles/:slug back to "/" via browser Back preserves scroll position
+    if (pathname === "/" && prevPathname?.startsWith("/articles/")) {
+      return;
+    }
+
+    window.scrollTo({
+      top: 0,
+      behavior: prevPathname === "/" && pathname === "/" ? "smooth" : "auto",
+    });
+  }, [pathname, hash, state]);
 
   return null;
 }
@@ -56,10 +117,12 @@ export default function App() {
         <MotionConfig reducedMotion="never">
           <SoundProvider>
             <BrowserRouter>
-              <ScrollToTop />
+              <RouteScrollManager />
               <Routes>
                 <Route path="/" element={<Portfolio />} />
+                <Route path="/articles/:slug" element={<Portfolio />} />
                 <Route path="/dossier" element={<NinjaProfilePage />} />
+                <Route path="/admin" element={<AdminPage />} />
               </Routes>
             </BrowserRouter>
           </SoundProvider>

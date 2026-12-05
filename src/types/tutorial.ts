@@ -55,10 +55,12 @@ export interface ArticleMeta {
 
 export interface Article {
   id: string;
+  slug?: string;
   title: Record<Language, string>;
   excerpt: Record<Language, string>;
   meta: ArticleMeta;
   content: Record<Language, ArticleSection[]>;
+  rawContent?: string;
   featured?: boolean;
 }
 

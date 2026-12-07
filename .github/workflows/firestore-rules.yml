@@ -2,11 +2,15 @@ name: Firestore Security Rules
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     paths:
       - "firestore.rules"
       - "firestore.rules.test.ts"
       - "firebase.json"
       - "package.json"
+      - "vercel.json"
+      - "bun.lock"
+      - "package-lock.json"
       - ".github/workflows/firestore-rules.yml"
   push:
     branches:
@@ -19,7 +23,7 @@ on:
       - ".github/workflows/firestore-rules.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   firestore-rules:
@@ -30,14 +34,26 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24.12.0
 
       # npm install is temporary until the separate dependency-lockfile phase.
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Regenerate npm and Bun lockfiles
+        if: github.event_name == 'pull_request'
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          bun install --lockfile-only --ignore-scripts
+
+      - name: Verify npm lockfile with a clean install
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify Bun lockfile with frozen install
+        run: bun ci
 
       - name: TypeScript check
         run: npm run lint
@@ -47,3 +63,18 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Commit regenerated lockfiles to this PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+        run: |
+          if ! git diff --quiet -- package-lock.json bun.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json bun.lock
+            git commit -m "chore: synchronize npm and Bun lockfiles"
+            git push origin "HEAD:${PR_BRANCH}"
+          else
+            echo "Both lockfiles already match package.json."
+          fi

@@ -8,6 +8,7 @@ import { Article, Language } from "@/types/tutorial";
 import { useAllArticleStats } from "@/hooks/useArticleEngagement";
 import { usePortfolioContent } from "@/hooks/usePortfolioContent";
 import { NetworkSignalArc } from "@/components/ui/NetworkSignalArc";
+import { readStorage, writeStorage } from "@/lib/storage";
 
 const TutorialModal = lazy(() =>
   import("@/components/tutorials/TutorialModal").then((m) => ({ default: m.TutorialModal }))
@@ -33,7 +34,8 @@ export function Articles() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [language, setLanguage] = useState<Language>(() => {
     if (typeof window !== "undefined") {
-      return (localStorage.getItem("preferred_lang") as Language) || "hinglish";
+      const saved = readStorage("preferred_lang");
+      return saved === "english" || saved === "hinglish" ? saved : "hinglish";
     }
     return "hinglish";
   });
@@ -74,7 +76,7 @@ export function Articles() {
   }, [navigate]);
 
   useEffect(() => {
-    localStorage.setItem("preferred_lang", language);
+    writeStorage("preferred_lang", language);
   }, [language]);
 
   const filteredArticles =
@@ -276,10 +278,14 @@ export function Articles() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.05, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="group cursor-pointer flex flex-col h-full"
-                onClick={() => handleOpenArticle(article)}
+                className="group flex flex-col h-full"
               >
-                <div className="relative flex-1 bg-foreground/[0.02] hover:bg-foreground/[0.04] border border-foreground/10 rounded-3xl p-6 sm:p-7 transition-all duration-300 flex flex-col">
+                <button
+                  type="button"
+                  onClick={() => handleOpenArticle(article)}
+                  className="relative flex-1 w-full bg-foreground/[0.02] hover:bg-foreground/[0.04] border border-foreground/10 rounded-3xl p-6 sm:p-7 transition-all duration-300 flex flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  aria-label={`Read tutorial: ${article.title[language]}`}
+                >
                   <div className="flex items-center justify-between gap-2 mb-4">
                     <span className="px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-mono uppercase tracking-wider font-medium">
                       {article.meta.category}
@@ -313,7 +319,7 @@ export function Articles() {
                       Read <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                     </span>
                   </div>
-                </div>
+                </button>
               </motion.article>
             ))}
           </div>

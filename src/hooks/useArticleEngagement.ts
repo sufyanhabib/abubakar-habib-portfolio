@@ -26,6 +26,7 @@ export interface ArticleStatsRecord {
   articleId: string;
   views: number;
   likesCount: number;
+  uniqueLikers?: number;
 }
 
 export type ArticleStatsMap = Record<string, ArticleStatsRecord>;
@@ -93,7 +94,7 @@ export function getFriendlyEngagementError(
     normalized.includes("permission-denied") ||
     normalized.includes("missing or insufficient permissions")
   ) {
-    return "You don't have permission for this action. Please sign in with a verified Google account.";
+    return "You don't have permission for this action. Please refresh and try again.";
   }
   if (
     normalized.includes("unavailable") ||
@@ -159,6 +160,8 @@ export function useAllArticleStats() {
             articleId: id,
             views: typeof data.views === "number" ? data.views : 0,
             likesCount: typeof data.likesCount === "number" ? data.likesCount : 0,
+            uniqueLikers:
+              typeof data.uniqueLikers === "number" ? data.uniqueLikers : 0,
           };
         });
         setStatsMap(next);
@@ -275,7 +278,7 @@ export function useUserBookmarks() {
 export function useTutorialEngagement(articleId: string | null, isOpen: boolean) {
   const { user, isAuthReady, isProfileReady, ensureUserProfile } = useFirebase();
 
-  const [hasLiked, setHasLiked] = useState(false);
+  const [likesGiven, setLikesGiven] = useState(0);
   const [likeBusy, setLikeBusy] = useState(false);
   const [comments, setComments] = useState<ArticleCommentRecord[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
@@ -350,7 +353,7 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
   useEffect(() => {
     if (!isOpen || !articleId || !isAuthReady || !user ||
       (!user.isAnonymous && !user.emailVerified)) {
-      setHasLiked(false);
+      setLikesGiven(0);
       return;
     }
 
@@ -361,7 +364,14 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
     const unsubscribe = onSnapshot(
       likeRef,
       (snap) => {
-        setHasLiked(snap.exists());
+        const value = snap.data()?.claps;
+        setLikesGiven(
+          typeof value === "number"
+            ? Math.max(0, Math.min(10, value))
+            : snap.exists()
+            ? 1
+            : 0
+        );
       },
       (error) => {
         logFirestoreErrorSafely(error, OperationType.GET, likePath);
@@ -432,10 +442,9 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
     setEngagementError(null);
   }, [articleId, isOpen]);
 
-  // Atomic Like/Unlike transaction pairing /articleLikes/{articleId}__{uid}
-  // and /articleStats/{articleId}. Visitors receive an anonymous Firebase identity
-  // only when they first click Like; no Google sign-in prompt is shown.
-  const toggleLike = useCallback(async (): Promise<boolean> => {
+  // Each anonymous or verified user can add up to 10 claps per tutorial.
+  // The user's clap count and public aggregate update in one transaction.
+  const incrementLike = useCallback(async (): Promise<boolean> => {
     if (!articleId || likeBusy || !isAuthReady) {
       return false;
     }
@@ -460,56 +469,53 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
       const likeRef = doc(db, "articleLikes", likeId);
       const statsRef = doc(db, "articleStats", articleId);
 
-      const nextHasLiked = await runTransaction(db, async (tx) => {
+      const nextClaps = await runTransaction(db, async (tx) => {
         const [likeSnap, statsSnap] = await Promise.all([
           tx.get(likeRef),
           tx.get(statsRef),
         ]);
+        const currentClaps = likeSnap.exists()
+          ? Number(likeSnap.data().claps) || 1
+          : 0;
+        if (currentClaps >= 10) return 10;
+        const next = currentClaps + 1;
 
-        if (!likeSnap.exists()) {
+        if (likeSnap.exists()) {
+          tx.update(likeRef, {
+            claps: next,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
           tx.set(likeRef, {
             articleId,
             userId: activeUser.uid,
+            claps: next,
             createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
           });
-
-          if (!statsSnap.exists()) {
-            tx.set(statsRef, {
-              articleId,
-              views: 0,
-              likesCount: 1,
-              updatedAt: serverTimestamp(),
-            });
-          } else {
-            const currentLikes =
-              typeof statsSnap.data().likesCount === "number"
-                ? statsSnap.data().likesCount
-                : 0;
-            tx.update(statsRef, {
-              likesCount: currentLikes + 1,
-              updatedAt: serverTimestamp(),
-            });
-          }
-          return true;
         }
 
-        tx.delete(likeRef);
-        if (statsSnap.exists()) {
-          const currentLikes =
-            typeof statsSnap.data().likesCount === "number"
-              ? statsSnap.data().likesCount
-              : 0;
-          if (currentLikes > 0) {
-            tx.update(statsRef, {
-              likesCount: currentLikes - 1,
-              updatedAt: serverTimestamp(),
-            });
-          }
+        if (!statsSnap.exists()) {
+          tx.set(statsRef, {
+            articleId,
+            views: 0,
+            likesCount: 1,
+            uniqueLikers: 1,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          const data = statsSnap.data();
+          tx.update(statsRef, {
+            likesCount: (Number(data.likesCount) || 0) + 1,
+            uniqueLikers:
+              (Number(data.uniqueLikers) || 0) + (currentClaps === 0 ? 1 : 0),
+            updatedAt: serverTimestamp(),
+          });
         }
-        return false;
+        return next;
       });
 
-      setHasLiked(nextHasLiked);
+      setLikesGiven(nextClaps);
       return true;
     } catch (error) {
       const path = `articleLikes/${articleId}`;
@@ -518,7 +524,7 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
         message:
           "Unable to save your like right now. Please check your connection and try again.",
         retryAction: () => {
-          void toggleLike();
+          void incrementLike();
         },
       });
       return false;
@@ -624,9 +630,9 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
 
   return {
     likeReady: isAuthReady,
-    hasLiked,
+    likesGiven,
     likeBusy,
-    toggleLike,
+    incrementLike,
     comments,
     commentsLoading,
     commentSubmitting,
@@ -637,3 +643,4 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
     clearEngagementError: () => setEngagementError(null),
   };
 }
+

@@ -190,7 +190,7 @@ service cloud.firestore {
       allow get: if isVerifiedUser() && isValidId(messageId) && isAdmin();
 
       // Secure List Queries: pure token check (zero get()/exists() DB reads) restricted to bootstrap admin
-      allow list: if isBootstrapAdmin();
+      allow list: if isAdmin();
 
       // Public create: no login required; strict schema, bounds, status='new', and server timestamps
       allow create: if isValidId(messageId) &&
@@ -380,7 +380,7 @@ service cloud.firestore {
         (resource == null || existing().status == 'published' || isAdmin());
 
       // Secure List Queries: published items publicly queryable; drafts strictly restricted to bootstrap admin
-      allow list: if resource.data.status == 'published' || isBootstrapAdmin();
+      allow list: if resource.data.status == 'published' || isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(projectId) &&
@@ -419,7 +419,7 @@ service cloud.firestore {
         (resource == null || existing().status == 'published' || isAdmin());
 
       // Secure List Queries: published items publicly queryable; drafts strictly restricted to bootstrap admin
-      allow list: if resource.data.status == 'published' || isBootstrapAdmin();
+      allow list: if resource.data.status == 'published' || isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(articleId) &&

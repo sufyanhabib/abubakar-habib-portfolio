@@ -24,6 +24,24 @@ import {
   handleFirestoreError,
   OperationType,
 } from "@/firebase";
+import {
+  getFriendlyFirebaseError,
+  isStructuredFirestoreError,
+} from "@/lib/firebaseErrors";
+
+let cachedStaticTutorials: Article[] | null = null;
+let staticTutorialsPromise: Promise<Article[]> | null = null;
+
+async function loadStaticTutorials(): Promise<Article[]> {
+  if (cachedStaticTutorials) return cachedStaticTutorials;
+  if (!staticTutorialsPromise) {
+    staticTutorialsPromise = import("@/data/tutorialsData").then((mod) => {
+      cachedStaticTutorials = mod.tutorialsData;
+      return mod.tutorialsData;
+    });
+  }
+  return staticTutorialsPromise;
+}
 
 export interface CmsProjectRecord {
   id: string;
@@ -92,6 +110,8 @@ export interface InlineContentError {
 
 export interface UsePortfolioContentOptions {
   includeDrafts?: boolean;
+  loadProjects?: boolean;
+  loadArticles?: boolean;
 }
 
 export function slugifyContentId(raw: string): string {
@@ -103,70 +123,6 @@ export function slugifyContentId(raw: string): string {
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, BLUEPRINT_LIMITS.id.maxLength);
-}
-
-function isStructuredFirestoreError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  try {
-    const parsed = JSON.parse(error.message);
-    return Boolean(
-      parsed &&
-        typeof parsed === "object" &&
-        "operationType" in parsed &&
-        "authInfo" in parsed
-    );
-  } catch {
-    return false;
-  }
-}
-
-function getFriendlyContentError(error: unknown, operationType?: OperationType): string {
-  const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? String((error as { code?: unknown }).code || "").toLowerCase()
-      : "";
-
-  let rawMessage = error instanceof Error ? error.message : String(error ?? "");
-  if (isStructuredFirestoreError(error) && error instanceof Error) {
-    try {
-      const parsed = JSON.parse(error.message) as { error?: string };
-      if (parsed.error) rawMessage = parsed.error;
-    } catch {
-      // Keep rawMessage
-    }
-  }
-  const normalized = `${code} ${rawMessage}`.toLowerCase();
-
-  if (
-    normalized.includes("permission-denied") ||
-    normalized.includes("missing or insufficient permissions")
-  ) {
-    return "Permission denied. Make sure you are signed in with the authorized admin account.";
-  }
-  if (
-    normalized.includes("unavailable") ||
-    normalized.includes("client is offline") ||
-    normalized.includes("could not reach cloud firestore") ||
-    normalized.includes("network")
-  ) {
-    return "Unable to reach Cloud Firestore right now. Check your connection and try again.";
-  }
-  if (normalized.includes("not-found")) {
-    return "That item could not be found in Firestore — it may have already been deleted.";
-  }
-
-  switch (operationType) {
-    case OperationType.LIST:
-      return "Couldn't load live content from Firestore right now.";
-    case OperationType.CREATE:
-    case OperationType.UPDATE:
-    case OperationType.WRITE:
-      return "Couldn't save your changes. Please check the fields and try again.";
-    case OperationType.DELETE:
-      return "Couldn't delete this item right now. Please try again.";
-    default:
-      return "Something went wrong while syncing portfolio content.";
-  }
 }
 
 function inferProjectType(githubUrl: string, liveUrl: string): string {
@@ -230,8 +186,7 @@ function serializeStaticArticleContent(article: Article): string {
   return parts.join("\n\n").trim() || article.excerpt?.english || article.excerpt?.hinglish || "";
 }
 
-function normalizeStaticArticles(): CmsArticleRecord[] {
-  const rawList = portfolioData.articles as Article[];
+function normalizeStaticArticles(rawList: Article[]): CmsArticleRecord[] {
   return rawList.map((article) => {
     const slug = article.slug || article.id;
     return {
@@ -422,13 +377,23 @@ function sanitizeTags(items: string[]): string[] {
 }
 
 export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
-  const { includeDrafts = false } = options;
+  const {
+    includeDrafts = false,
+    loadProjects = true,
+    loadArticles = true,
+  } = options;
   const { user, isAuthReady, isAdmin } = useFirebase();
 
   const [firestoreProjects, setFirestoreProjects] = useState<CmsProjectRecord[]>([]);
   const [firestoreArticles, setFirestoreArticles] = useState<CmsArticleRecord[]>([]);
-  const [loadingProjects, setLoadingProjects] = useState(true);
-  const [loadingArticles, setLoadingArticles] = useState(true);
+  const [rawStaticArticles, setRawStaticArticles] = useState<Article[]>(
+    () => cachedStaticTutorials ?? []
+  );
+  const [loadingStaticArticles, setLoadingStaticArticles] = useState<boolean>(
+    () => loadArticles && cachedStaticTutorials === null
+  );
+  const [loadingProjects, setLoadingProjects] = useState(loadProjects);
+  const [loadingFirestoreArticles, setLoadingFirestoreArticles] = useState(loadArticles);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [contentError, setContentError] = useState<InlineContentError | null>(null);
@@ -453,12 +418,45 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
         }
       }
       setContentError({
-        message: getFriendlyContentError(error, operationType),
+        message: getFriendlyFirebaseError(error, { scope: "content", operationType }),
         retryAction,
       });
     },
     []
   );
+
+  // Lazy-load static tutorial articles only when articles are requested
+  useEffect(() => {
+    if (!loadArticles) {
+      setLoadingStaticArticles(false);
+      return;
+    }
+    if (cachedStaticTutorials) {
+      setRawStaticArticles(cachedStaticTutorials);
+      setLoadingStaticArticles(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingStaticArticles(true);
+    void loadStaticTutorials()
+      .then((loaded) => {
+        if (!cancelled) {
+          setRawStaticArticles(loaded);
+          setLoadingStaticArticles(false);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to load static tutorials chunk:", error);
+        if (!cancelled) {
+          setLoadingStaticArticles(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loadArticles]);
 
   // Only list drafts when auth is ready and user satisfies bootstrap admin list rule
   const canListDrafts = Boolean(
@@ -470,6 +468,10 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
 
   // Real-time /projects listener
   useEffect(() => {
+    if (!loadProjects) {
+      setLoadingProjects(false);
+      return;
+    }
     if (includeDrafts && !isAuthReady) {
       return;
     }
@@ -526,15 +528,19 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
     );
 
     return () => unsubscribe();
-  }, [includeDrafts, isAuthReady, canListDrafts, retryToken, reportError]);
+  }, [loadProjects, includeDrafts, isAuthReady, canListDrafts, retryToken, reportError]);
 
   // Real-time /articles listener
   useEffect(() => {
+    if (!loadArticles) {
+      setLoadingFirestoreArticles(false);
+      return;
+    }
     if (includeDrafts && !isAuthReady) {
       return;
     }
 
-    setLoadingArticles(true);
+    setLoadingFirestoreArticles(true);
     const articlesRef = collection(db, "articles");
     const articlesQuery = canListDrafts
       ? articlesRef
@@ -566,10 +572,10 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
         });
 
         setFirestoreArticles(next);
-        setLoadingArticles(false);
+        setLoadingFirestoreArticles(false);
       },
       (error) => {
-        setLoadingArticles(false);
+        setLoadingFirestoreArticles(false);
         reportError(error, OperationType.LIST, "articles", () => {
           setContentError(null);
           setRetryToken((prev) => prev + 1);
@@ -578,10 +584,15 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
     );
 
     return () => unsubscribe();
-  }, [includeDrafts, isAuthReady, canListDrafts, retryToken, reportError]);
+  }, [loadArticles, includeDrafts, isAuthReady, canListDrafts, retryToken, reportError]);
+
+  const loadingArticles = loadingFirestoreArticles || loadingStaticArticles;
 
   const staticProjects = useMemo(() => normalizeStaticProjects(), []);
-  const staticArticles = useMemo(() => normalizeStaticArticles(), []);
+  const staticArticles = useMemo(
+    () => normalizeStaticArticles(rawStaticArticles),
+    [rawStaticArticles]
+  );
 
   // Merge Firestore projects with static defaults (Firestore overrides matching slug or id)
   const projects = useMemo<CmsProjectRecord[]>(() => {
@@ -644,7 +655,6 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
 
   // Merged TutorialModal-compatible Article[] array for public Articles section
   const articles = useMemo<Article[]>(() => {
-    const rawStaticArticles = portfolioData.articles as Article[];
     const staticByKey = new Map<string, Article>();
     for (const item of rawStaticArticles) {
       staticByKey.set(item.id, item);
@@ -672,7 +682,7 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
     }
 
     return result;
-  }, [firestoreArticles, includeDrafts]);
+  }, [firestoreArticles, rawStaticArticles, includeDrafts]);
 
   const saveProject = useCallback(
     async (input: CmsProjectInput): Promise<{ ok: boolean; id?: string; error?: string }> => {
@@ -721,7 +731,7 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
       setSaving(true);
       try {
         const existingSnap = await getDoc(docRef);
-        const baseFields: Record<string, unknown> = {
+        const baseFields = {
           title,
           slug,
           description,
@@ -746,7 +756,13 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
         return { ok: true, id: docId };
       } catch (error) {
         reportError(error, OperationType.WRITE, path);
-        return { ok: false, error: getFriendlyContentError(error, OperationType.WRITE) };
+        return {
+          ok: false,
+          error: getFriendlyFirebaseError(error, {
+            scope: "content",
+            operationType: OperationType.WRITE,
+          }),
+        };
       } finally {
         setSaving(false);
       }
@@ -777,7 +793,13 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
         return { ok: true };
       } catch (error) {
         reportError(error, OperationType.DELETE, path);
-        return { ok: false, error: getFriendlyContentError(error, OperationType.DELETE) };
+        return {
+          ok: false,
+          error: getFriendlyFirebaseError(error, {
+            scope: "content",
+            operationType: OperationType.DELETE,
+          }),
+        };
       } finally {
         setDeletingId(null);
       }
@@ -843,7 +865,7 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
       setSaving(true);
       try {
         const existingSnap = await getDoc(docRef);
-        const baseFields: Record<string, unknown> = {
+        const baseFields = {
           title,
           slug,
           category,
@@ -867,7 +889,13 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
         return { ok: true, id: docId };
       } catch (error) {
         reportError(error, OperationType.WRITE, path);
-        return { ok: false, error: getFriendlyContentError(error, OperationType.WRITE) };
+        return {
+          ok: false,
+          error: getFriendlyFirebaseError(error, {
+            scope: "content",
+            operationType: OperationType.WRITE,
+          }),
+        };
       } finally {
         setSaving(false);
       }
@@ -898,7 +926,13 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
         return { ok: true };
       } catch (error) {
         reportError(error, OperationType.DELETE, path);
-        return { ok: false, error: getFriendlyContentError(error, OperationType.DELETE) };
+        return {
+          ok: false,
+          error: getFriendlyFirebaseError(error, {
+            scope: "content",
+            operationType: OperationType.DELETE,
+          }),
+        };
       } finally {
         setDeletingId(null);
       }

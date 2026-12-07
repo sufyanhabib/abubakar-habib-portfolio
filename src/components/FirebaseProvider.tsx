@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, type FieldValue, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import {
   auth,
   BLUEPRINT_LIMITS,
@@ -69,7 +69,14 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (!existingSnap.exists()) {
-      const createPayload: Record<string, unknown> = {
+      const createPayload: {
+        uid: string;
+        displayName: string;
+        email: string;
+        photoURL?: string;
+        createdAt: FieldValue;
+        updatedAt: FieldValue;
+      } = {
         uid: activeUser.uid,
         displayName,
         email,
@@ -86,7 +93,11 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.CREATE, userPath);
       }
     } else {
-      const updatePayload: Record<string, unknown> = {
+      const updatePayload: {
+        displayName: string;
+        photoURL?: string;
+        updatedAt: FieldValue;
+      } = {
         displayName,
         updatedAt: serverTimestamp(),
       };
@@ -151,10 +162,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
     setAuthLoading(true);
     setAuthError(null);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      if (result.user) {
-        await ensureUserProfile(result.user);
-      }
+      await signInWithPopup(auth, googleProvider);
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code;
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -167,7 +175,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setAuthLoading(false);
     }
-  }, [ensureUserProfile]);
+  }, []);
 
   const logout = useCallback(async () => {
     setAuthLoading(true);

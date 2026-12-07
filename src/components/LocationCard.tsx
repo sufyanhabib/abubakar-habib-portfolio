@@ -1,3 +1,4 @@
+import "leaflet/dist/leaflet.css";
 import { motion, AnimatePresence } from "motion/react";
 import { MapPin, Compass, Radio, CheckCircle2, Globe } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
@@ -131,22 +132,22 @@ export function LocationCard() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      className="relative w-full overflow-hidden rounded-[2rem] bg-foreground/[0.02] dark:bg-white/[0.02] border border-foreground/10 shadow-2xl"
+      className="relative w-full overflow-hidden rounded-[2rem] bg-zinc-50/90 dark:bg-zinc-900/60 border border-zinc-200/90 dark:border-zinc-800/90 shadow-lg shadow-black/[0.04] dark:shadow-black/30"
     >
       <div className="flex flex-col lg:flex-row min-h-[520px]">
         {/* Left Panel: Telemetry Info */}
-        <div className="w-full lg:w-[44%] p-6 sm:p-8 lg:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-foreground/10">
+        <div className="w-full lg:w-[44%] p-6 sm:p-8 lg:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-zinc-200/90 dark:border-zinc-800/90">
           <div className="space-y-6">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-mono uppercase tracking-[0.25em] mb-4">
                 <Radio className="h-3.5 w-3.5 animate-pulse" />
                 <span>Location overview</span>
               </div>
-              <h3 className="text-2xl sm:text-3xl font-display font-bold tracking-tight leading-tight text-foreground">
+              <h3 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight leading-tight text-foreground">
                 From Bihar{" "}
                 <span className="text-muted-foreground">to the Browser</span>
               </h3>
-              <p className="text-sm text-muted-foreground leading-relaxed mt-3 max-w-sm font-light">
+              <p className="text-sm text-muted-foreground leading-[1.6] mt-3 max-w-sm font-normal">
                 Based in Bihar, India—building responsive web applications and networking
                 infrastructure for teams anywhere.
               </p>
@@ -154,7 +155,7 @@ export function LocationCard() {
 
             {/* Nested Info Cards */}
             <div className="grid grid-cols-1 gap-3">
-              <div className="p-4 rounded-2xl bg-foreground/[0.03] border border-foreground/10 flex items-center justify-between gap-4">
+              <div className="p-4 rounded-2xl bg-white/90 dark:bg-zinc-950/55 border border-zinc-200/85 dark:border-zinc-800/85 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                     <MapPin className="h-4 w-4" />
@@ -163,13 +164,13 @@ export function LocationCard() {
                     <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
                       Base location
                     </p>
-                    <p className="text-sm font-semibold text-foreground">Bihar, India</p>
+                    <p className="text-sm font-medium text-foreground">Bihar, India</p>
                   </div>
                 </div>
                 <span className="text-[11px] font-mono text-muted-foreground">IST</span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-foreground/[0.03] border border-foreground/10 flex items-center justify-between gap-4">
+              <div className="p-4 rounded-2xl bg-white/90 dark:bg-zinc-950/55 border border-zinc-200/85 dark:border-zinc-800/85 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                     <Compass className="h-4 w-4" />
@@ -192,17 +193,17 @@ export function LocationCard() {
                   key="distance-result"
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-1.5"
+                  className="p-4 rounded-2xl bg-emerald-50/90 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 space-y-1.5"
                 >
-                  <div className="flex items-center gap-2 text-emerald-500 text-xs font-mono uppercase tracking-wider font-semibold">
+                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 text-xs font-mono uppercase tracking-wider font-medium">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     <span>
                       Location found ({locationMethod === "gps" ? "GPS" : "IP estimate"})
                     </span>
                   </div>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground leading-[1.6]">
                     You are approximately{" "}
-                    <span className="text-foreground font-bold font-mono">
+                    <span className="text-foreground font-semibold font-mono">
                       {distance.toLocaleString()} km
                     </span>{" "}
                     away from my base.
@@ -224,7 +225,7 @@ export function LocationCard() {
                     type="button"
                     onClick={handleGeolocation}
                     disabled={isLocating}
-                    className="cursor-pointer w-full inline-flex items-center justify-center gap-2 h-12 px-5 rounded-2xl bg-primary text-primary-foreground hover:opacity-90 font-mono uppercase tracking-wider font-bold text-xs transition-all disabled:opacity-50 shadow-lg shadow-primary/20"
+                    className="cursor-pointer w-full inline-flex items-center justify-center gap-2 h-12 px-5 rounded-2xl bg-primary text-primary-foreground hover:opacity-90 font-mono uppercase tracking-wider font-semibold text-xs transition-all disabled:opacity-50 shadow-lg shadow-primary/20"
                   >
                     {isLocating ? (
                       <>
@@ -243,7 +244,7 @@ export function LocationCard() {
             </AnimatePresence>
           </div>
 
-          <div className="pt-6 mt-6 border-t border-foreground/10 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+          <div className="pt-6 mt-6 border-t border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
             <span className="inline-flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               Status: Available
@@ -258,7 +259,7 @@ export function LocationCard() {
             center={BIHAR_COORDS}
             zoom={mapZoom}
             scrollWheelZoom={false}
-            className="h-full w-full grayscale-[0.85] invert-[0.9] hue-rotate-[180deg] brightness-[0.82] contrast-[1.15]"
+            className="h-full w-full grayscale-[0.92] invert-[0.92] hue-rotate-180 brightness-[0.72] contrast-[1.02]"
             zoomControl={false}
           >
             <TileLayer
@@ -293,13 +294,13 @@ export function LocationCard() {
 
           {/* Top-right Map Overlay */}
           <div className="pointer-events-none absolute top-4 right-4 z-[400]">
-            <div className="px-3.5 py-2 rounded-xl bg-background/85 backdrop-blur-md border border-foreground/15 text-[11px] font-mono text-foreground/90 flex items-center gap-3 shadow-lg">
+            <div className="px-3.5 py-2 rounded-xl bg-white/90 dark:bg-zinc-950/85 backdrop-blur-md border border-zinc-200/90 dark:border-zinc-800/90 text-[11px] font-mono text-zinc-800 dark:text-zinc-200 flex items-center gap-3 shadow-lg">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>Bihar, IN</span>
               {userLocation && (
                 <>
                   <span className="opacity-40">|</span>
-                  <span className="text-emerald-400">{distance?.toLocaleString()} km</span>
+                  <span className="text-emerald-600 dark:text-emerald-400">{distance?.toLocaleString()} km</span>
                 </>
               )}
             </div>
@@ -307,7 +308,7 @@ export function LocationCard() {
 
           {/* Bottom-left Map Overlay */}
           <div className="pointer-events-none absolute bottom-4 left-4 z-[400]">
-            <div className="px-3 py-1.5 rounded-lg bg-background/80 backdrop-blur-md border border-foreground/10 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+            <div className="px-3 py-1.5 rounded-lg bg-white/85 dark:bg-zinc-950/80 backdrop-blur-md border border-zinc-200/85 dark:border-zinc-800/85 text-[10px] font-mono uppercase tracking-widest text-zinc-600 dark:text-zinc-400">
               LAT 25.0961 · LON 85.3131
             </div>
           </div>

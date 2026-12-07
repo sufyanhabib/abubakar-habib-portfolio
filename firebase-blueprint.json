@@ -141,7 +141,11 @@
         },
         "likesCount": {
           "type": "integer",
-          "description": "Non-negative cumulative like counter."
+          "description": "Non-negative cumulative like counter (0..100000000)."
+        },
+        "uniqueLikers": {
+          "type": "integer",
+          "description": "Optional non-negative cumulative unique reader like counter (0..100000000)."
         },
         "updatedAt": {
           "type": "string",
@@ -150,114 +154,6 @@
         }
       },
       "required": ["articleId", "views", "likesCount", "updatedAt"]
-    },
-    "ArticleLike": {
-      "title": "ArticleLike",
-      "description": "Deterministic per-user article like record (${articleId}__${uid}) enforcing one like per user.",
-      "type": "object",
-      "properties": {
-        "articleId": {
-          "type": "string",
-          "description": "Identifier of the liked article.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "userId": {
-          "type": "string",
-          "description": "Firebase Auth UID of the verified user who liked the article.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when the like was recorded."
-        }
-      },
-      "required": ["articleId", "userId", "createdAt"]
-    },
-    "UserBookmark": {
-      "title": "UserBookmark",
-      "description": "Private deterministic per-user article bookmark (${uid}__${articleId}).",
-      "type": "object",
-      "properties": {
-        "userId": {
-          "type": "string",
-          "description": "Firebase Auth UID of the bookmark owner.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "articleId": {
-          "type": "string",
-          "description": "Identifier of the bookmarked article.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when the bookmark was saved."
-        }
-      },
-      "required": ["userId", "articleId", "createdAt"]
-    },
-    "ArticleComment": {
-      "title": "ArticleComment",
-      "description": "Public Q&A comment on a tutorial article posted by a verified authenticated user.",
-      "type": "object",
-      "properties": {
-        "articleId": {
-          "type": "string",
-          "description": "Identifier of the target tutorial article.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "authorUid": {
-          "type": "string",
-          "description": "Immutable Firebase Auth UID of the comment author referencing /users/{authorUid}.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "authorName": {
-          "type": "string",
-          "description": "Display name of the comment author.",
-          "minLength": 1,
-          "maxLength": 100
-        },
-        "authorPhotoURL": {
-          "type": "string",
-          "format": "uri",
-          "description": "Optional avatar URL of the comment author.",
-          "maxLength": 500
-        },
-        "isAuthorAdmin": {
-          "type": "boolean",
-          "description": "Optional verified portfolio-author badge flag; may only be true when created by an admin."
-        },
-        "content": {
-          "type": "string",
-          "description": "Comment or question text body.",
-          "minLength": 2,
-          "maxLength": 1000
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Immutable server timestamp when the comment was created."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when the comment was last updated."
-        }
-      },
-      "required": ["articleId", "authorUid", "authorName", "content", "createdAt", "updatedAt"]
     },
     "Project": {
       "title": "Project",
@@ -405,19 +301,7 @@
     },
     "/articleStats/{articleId}": {
       "schema": { "$ref": "#/entities/ArticleStats" },
-      "description": "Public read-only view and like counters with strict +1 view increments and atomic verified like toggles."
-    },
-    "/articleLikes/{likeId}": {
-      "schema": { "$ref": "#/entities/ArticleLike" },
-      "description": "Deterministic per-user article likes (${articleId}__${uid}) strictly enforced to one like per verified user."
-    },
-    "/userBookmarks/{bookmarkId}": {
-      "schema": { "$ref": "#/entities/UserBookmark" },
-      "description": "Strictly private per-user saved tutorial bookmarks (${uid}__${articleId})."
-    },
-    "/articleComments/{commentId}": {
-      "schema": { "$ref": "#/entities/ArticleComment" },
-      "description": "Publicly readable tutorial Q&A comments authored by verified users with author/admin delete controls."
+      "description": "Public aggregate view, like, and unique-reader counters with strict +1 public increments and admin repair/delete controls."
     },
     "/projects/{projectId}": {
       "schema": { "$ref": "#/entities/Project" },

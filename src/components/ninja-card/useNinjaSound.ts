@@ -1,10 +1,9 @@
 import { useEffect, useCallback, useRef } from 'react';
-import { Howl, Howler } from 'howler';
 import { useSound } from '../SoundProvider';
 
 import levelUpAsset from '@/assets/sounds/naruto-jutsu-sound.mp3';
 import lightningAsset from '@/assets/sounds/chidori.mp3';
-import waterAsset from '@/assets/sounds/WATER-dragon-jutsu.mp3'; 
+import waterAsset from '@/assets/sounds/WATER-dragon-jutsu.mp3';
 import handSignsAsset from '@/assets/sounds/naruto-hand-signs.mp3';
 import teleportAsset from '@/assets/sounds/teleport-sasuke.mp3';
 import sasukeAsset from '@/assets/sounds/saaaske.mp3';
@@ -12,23 +11,39 @@ import katonAsset from '@/assets/sounds/katon.mp3';
 
 export const useNinjaSound = () => {
   const { isMuted } = useSound();
-  const levelUpSound = useRef<Howl | null>(null);
-  const hoverSound = useRef<Howl | null>(null);
-  const sharinganSound = useRef<Howl | null>(null);
-  const lightningSound = useRef<Howl | null>(null);
-  const waterSound = useRef<Howl | null>(null);
-  const handSignsSound = useRef<Howl | null>(null);
-  const teleportSound = useRef<Howl | null>(null);
-  const sasukeSound = useRef<Howl | null>(null);
-  const katonSound = useRef<Howl | null>(null);
+  const synthCtxRef = useRef<AudioContext | null>(null);
+  const levelUpSound = useRef<HTMLAudioElement | null>(null);
+  const hoverSound = useRef<HTMLAudioElement | null>(null);
+  const sharinganSound = useRef<HTMLAudioElement | null>(null);
+  const lightningSound = useRef<HTMLAudioElement | null>(null);
+  const waterSound = useRef<HTMLAudioElement | null>(null);
+  const handSignsSound = useRef<HTMLAudioElement | null>(null);
+  const teleportSound = useRef<HTMLAudioElement | null>(null);
+  const sasukeSound = useRef<HTMLAudioElement | null>(null);
+  const katonSound = useRef<HTMLAudioElement | null>(null);
+
+  const getSynthContext = useCallback((): AudioContext | null => {
+    if (typeof window === 'undefined') return null;
+    if (!synthCtxRef.current) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
+      synthCtxRef.current = new AudioCtx();
+    }
+    if (synthCtxRef.current.state === 'suspended') {
+      void synthCtxRef.current.resume().catch(() => {});
+    }
+    return synthCtxRef.current;
+  }, []);
 
   // Synth fallback for reliability
   const playSynthSparks = useCallback(() => {
     if (isMuted) return;
     try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      if (ctx.state === 'suspended') ctx.resume();
-      
+      const ctx = getSynthContext();
+      if (!ctx) return;
+
       const count = 5;
       for (let i = 0; i < count; i++) {
         const osc = ctx.createOscillator();
@@ -42,17 +57,17 @@ export const useNinjaSound = () => {
         osc.start(ctx.currentTime + i * 0.05);
         osc.stop(ctx.currentTime + i * 0.05 + 0.02);
       }
-    } catch (e) {
-      console.error("Synth error:", e);
+    } catch {
+      // Ignore Web Audio errors on restricted devices
     }
-  }, [isMuted]);
+  }, [isMuted, getSynthContext]);
 
   const playSynthWave = useCallback(() => {
     if (isMuted) return;
     try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      if (ctx.state === 'suspended') ctx.resume();
-      
+      const ctx = getSynthContext();
+      if (!ctx) return;
+
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
@@ -64,30 +79,30 @@ export const useNinjaSound = () => {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.5);
-    } catch (e) {
-      console.error("Synth error:", e);
+    } catch {
+      // Ignore Web Audio errors on restricted devices
     }
-  }, [isMuted]);
+  }, [isMuted, getSynthContext]);
 
   useEffect(() => {
     const createSound = (src: string, volume: number, loop = false) => {
-      return new Howl({
-        src: [src],
-        volume,
-        loop,
-        html5: false,
-        preload: true,
-        onloaderror: () => console.warn(`Sound load failed for ${src}. Will use synth fallback.`),
-        onplayerror: (id) => {
-          console.warn(`Sound play failed for ${id}.`);
-          Howler.unload();
-        }
-      });
+      const audio = new Audio(src);
+      audio.volume = volume;
+      audio.loop = loop;
+      audio.preload = 'metadata';
+      return audio;
     };
 
     levelUpSound.current = createSound(levelUpAsset, 0.4);
-    hoverSound.current = createSound('https://assets.mixkit.co/sfx/preview/mixkit-fast-small-sweep-transition-166.mp3', 0.15);
-    sharinganSound.current = createSound('https://assets.mixkit.co/sfx/preview/mixkit-deep-ambient-hum-2144.mp3', 0.2, true);
+    hoverSound.current = createSound(
+      'https://assets.mixkit.co/sfx/preview/mixkit-fast-small-sweep-transition-166.mp3',
+      0.15
+    );
+    sharinganSound.current = createSound(
+      'https://assets.mixkit.co/sfx/preview/mixkit-deep-ambient-hum-2144.mp3',
+      0.2,
+      true
+    );
     lightningSound.current = createSound(lightningAsset, 0.7);
     waterSound.current = createSound(waterAsset, 0.85);
     handSignsSound.current = createSound(handSignsAsset, 0.6);
@@ -95,110 +110,114 @@ export const useNinjaSound = () => {
     sasukeSound.current = createSound(sasukeAsset, 0.7);
     katonSound.current = createSound(katonAsset, 0.7);
 
+    const allRefs = [
+      levelUpSound,
+      hoverSound,
+      sharinganSound,
+      lightningSound,
+      waterSound,
+      handSignsSound,
+      teleportSound,
+      sasukeSound,
+      katonSound,
+    ];
+
     return () => {
-      levelUpSound.current?.unload();
-      hoverSound.current?.unload();
-      sharinganSound.current?.unload();
-      lightningSound.current?.unload();
-      waterSound.current?.unload();
-      handSignsSound.current?.unload();
-      teleportSound.current?.unload();
-      sasukeSound.current?.unload();
-      katonSound.current?.unload();
+      for (const ref of allRefs) {
+        if (ref.current) {
+          ref.current.pause();
+          ref.current.src = '';
+          ref.current = null;
+        }
+      }
+      if (synthCtxRef.current) {
+        void synthCtxRef.current.close().catch(() => {});
+        synthCtxRef.current = null;
+      }
     };
   }, []);
 
-  const ensureAudioUnlocked = useCallback(() => {
-    if (Howler.ctx && Howler.ctx.state === 'suspended') {
-      Howler.ctx.resume().catch(e => console.error("Could not resume audio context:", e));
-    }
-  }, []);
+  const playElement = useCallback(
+    (audio: HTMLAudioElement | null, onFail?: () => void) => {
+      if (isMuted) return;
+      if (!audio) {
+        onFail?.();
+        return;
+      }
+      try {
+        audio.currentTime = 0;
+        const promise = audio.play();
+        if (promise && typeof promise.catch === 'function') {
+          promise.catch(() => {
+            onFail?.();
+          });
+        }
+      } catch {
+        onFail?.();
+      }
+    },
+    [isMuted]
+  );
 
   const playLevelUp = useCallback(() => {
-    if (!isMuted) {
-      ensureAudioUnlocked();
-      levelUpSound.current?.play();
-    }
-  }, [isMuted, ensureAudioUnlocked]);
+    playElement(levelUpSound.current);
+  }, [playElement]);
 
   const playHover = useCallback(() => {
-    if (!isMuted) {
-      ensureAudioUnlocked();
-      hoverSound.current?.play();
-    }
-  }, [isMuted, ensureAudioUnlocked]);
+    playElement(hoverSound.current);
+  }, [playElement]);
 
   const playSharingan = useCallback(() => {
-    if (!isMuted) {
-      ensureAudioUnlocked();
-      sharinganSound.current?.play();
-    }
-  }, [isMuted, ensureAudioUnlocked]);
+    playElement(sharinganSound.current);
+  }, [playElement]);
 
   const stopSharingan = useCallback(() => {
-    sharinganSound.current?.stop();
+    if (sharinganSound.current) {
+      sharinganSound.current.pause();
+      sharinganSound.current.currentTime = 0;
+    }
   }, []);
 
   const playLightning = useCallback(() => {
-    if (!isMuted) {
-      ensureAudioUnlocked();
-      playSynthSparks(); // Play synth as immediate feedback or fallback
-      if (lightningSound.current?.state() === 'loaded') {
-        lightningSound.current.play();
-      }
-    }
-  }, [isMuted, ensureAudioUnlocked, playSynthSparks]);
+    if (isMuted) return;
+    playSynthSparks();
+    playElement(lightningSound.current);
+  }, [isMuted, playSynthSparks, playElement]);
 
   const playWater = useCallback(() => {
-    if (!isMuted) {
-      ensureAudioUnlocked();
-      if (waterSound.current?.state() === 'loaded') {
-        waterSound.current.stop(); // Reset playback to prevent clipping/stacking
-        waterSound.current.play();
-      } else {
-        playSynthWave(); // Fallback
-      }
+    if (isMuted) return;
+    if (waterSound.current) {
+      waterSound.current.pause();
     }
-  }, [isMuted, ensureAudioUnlocked, playSynthWave]);
+    playElement(waterSound.current, playSynthWave);
+  }, [isMuted, playElement, playSynthWave]);
 
   const playHandSigns = useCallback(() => {
-    if (!isMuted) {
-      ensureAudioUnlocked();
-      handSignsSound.current?.play();
-    }
-  }, [isMuted, ensureAudioUnlocked]);
+    playElement(handSignsSound.current);
+  }, [playElement]);
 
   const playTeleport = useCallback(() => {
-    if (!isMuted) {
-      ensureAudioUnlocked();
-      teleportSound.current?.play();
-    }
-  }, [isMuted, ensureAudioUnlocked]);
+    playElement(teleportSound.current);
+  }, [playElement]);
 
   const playSasuke = useCallback(() => {
-    if (!isMuted) {
-      ensureAudioUnlocked();
-      sasukeSound.current?.play();
-    }
-  }, [isMuted, ensureAudioUnlocked]);
+    playElement(sasukeSound.current);
+  }, [playElement]);
 
   const playKaton = useCallback(() => {
-    if (!isMuted) {
-      ensureAudioUnlocked();
-      katonSound.current?.play();
-    }
-  }, [isMuted, ensureAudioUnlocked]);
+    playElement(katonSound.current);
+  }, [playElement]);
 
-  return { 
-    playLevelUp, 
-    playHover, 
-    playSharingan, 
-    stopSharingan, 
-    playLightning, 
+  return {
+    playLevelUp,
+    playHover,
+    playSharingan,
+    stopSharingan,
+    playLightning,
     playWater,
     playHandSigns,
     playTeleport,
     playSasuke,
-    playKaton
+    playKaton,
   };
 };

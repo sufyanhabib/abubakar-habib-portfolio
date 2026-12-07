@@ -419,11 +419,11 @@ export const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project }) 
             ))}
           </div>
 
-          <h3 className="text-lg sm:text-xl font-display font-bold tracking-tight text-foreground mb-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+          <h3 className="text-lg sm:text-xl font-display font-semibold tracking-tight text-foreground mb-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
             {project.title}
           </h3>
 
-          <p className="text-muted-foreground text-sm leading-relaxed line-clamp-2 mb-6">
+          <p className="text-muted-foreground text-sm leading-[1.6] line-clamp-2 mb-6">
             {githubData?.description || project.description}
           </p>
 

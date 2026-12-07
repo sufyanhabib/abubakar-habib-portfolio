@@ -23,12 +23,12 @@ export function Section({ children, id, className, title, subtitle }: SectionPro
             className="mb-16"
           >
             {title && (
-              <h2 className="text-fluid-h2 font-display font-bold tracking-tight mb-4">
+              <h2 className="text-fluid-h2 font-display font-semibold tracking-tight mb-4">
                 {title}
               </h2>
             )}
             {subtitle && (
-              <p className="text-muted-foreground text-base sm:text-lg max-w-2xl leading-relaxed">
+              <p className="text-muted-foreground text-base sm:text-lg max-w-2xl leading-[1.6] font-normal">
                 {subtitle}
               </p>
             )}

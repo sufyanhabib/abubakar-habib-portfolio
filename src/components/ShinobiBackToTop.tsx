@@ -24,6 +24,7 @@ export const ShinobiBackToTop: React.FC<ShinobiBackToTopProps> = ({
   
   const scrollTimeoutRef = useRef<number | null>(null);
   const animFrameRef = useRef<number | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
   const sound = useSound();
 
   // Handle scroll tracking & progress
@@ -52,31 +53,50 @@ export const ShinobiBackToTop: React.FC<ShinobiBackToTopProps> = ({
     };
   }, [handleScroll]);
 
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+    };
+  }, []);
+
   // Synthesis of subtle ninja metallic swoosh if audio buffer available
   const playKunaiSwoosh = () => {
+    if (sound.isMuted) return;
     try {
       if (sound?.playClick) {
         sound.playClick();
       }
-      // Create a rapid metallic whoosh with Web Audio API if allowed
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(420, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1400, ctx.currentTime + 0.15);
-        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.35);
-
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.36);
+      // Create/reuse a single Web Audio API context for metallic whoosh
+      if (!audioCtxRef.current) {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        audioCtxRef.current = new AudioCtx();
       }
+
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(420, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1400, ctx.currentTime + 0.15);
+      osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.35);
+
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.36);
     } catch {
       // Audio autoplay policy fallback
     }
@@ -269,11 +289,8 @@ export const ShinobiBackToTop: React.FC<ShinobiBackToTopProps> = ({
                       : "group-hover:drop-shadow-[0_0_12px_rgba(0,255,159,0.7)] group-hover:brightness-110 group-hover:contrast-115 transition-all duration-300"
                   )}
                   onError={(e) => {
-                    // Fallback to capital filename or vector asset if needed
                     const target = e.currentTarget;
-                    if (!target.src.includes('Kunai.png') && !target.src.includes('kunai.svg')) {
-                      target.src = '/Kunai.png';
-                    } else if (!target.src.includes('kunai.svg')) {
+                    if (!target.src.includes('kunai.svg')) {
                       target.src = '/kunai.svg';
                     }
                   }}

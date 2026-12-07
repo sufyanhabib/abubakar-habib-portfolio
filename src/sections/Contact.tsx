@@ -18,69 +18,14 @@ import {
   handleFirestoreError,
   OperationType,
 } from "@/firebase";
+import {
+  getFriendlyFirebaseError,
+  isStructuredFirestoreError,
+} from "@/lib/firebaseErrors";
 
 interface InlineContactError {
   message: string;
   retryAction?: () => void;
-}
-
-function isStructuredFirestoreError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  try {
-    const parsed = JSON.parse(error.message);
-    return Boolean(
-      parsed &&
-        typeof parsed === "object" &&
-        "operationType" in parsed &&
-        "authInfo" in parsed
-    );
-  } catch {
-    return false;
-  }
-}
-
-function getFriendlyFirebaseError(error: unknown): string {
-  const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? String((error as { code?: unknown }).code || "").toLowerCase()
-      : "";
-
-  let rawMessage = error instanceof Error ? error.message : String(error ?? "");
-  if (isStructuredFirestoreError(error) && error instanceof Error) {
-    try {
-      const parsed = JSON.parse(error.message) as { error?: string };
-      if (parsed.error) rawMessage = parsed.error;
-    } catch {
-      // Keep rawMessage
-    }
-  }
-  const normalized = `${code} ${rawMessage}`.toLowerCase();
-
-  if (
-    normalized.includes("permission-denied") ||
-    normalized.includes("missing or insufficient permissions")
-  ) {
-    return "Your message couldn't be accepted. Please verify your name, email, and message length and try again.";
-  }
-  if (
-    normalized.includes("unavailable") ||
-    normalized.includes("client is offline") ||
-    normalized.includes("could not reach cloud firestore") ||
-    normalized.includes("network")
-  ) {
-    return "Unable to reach the messaging service right now. Please check your connection and try again.";
-  }
-  if (
-    normalized.includes("resource-exhausted") ||
-    normalized.includes("quota exceeded")
-  ) {
-    return "The messaging service is temporarily busy. Please try again later or reach out by email.";
-  }
-  if (normalized.includes("deadline-exceeded") || normalized.includes("timed out")) {
-    return "The request timed out. Please try again in a moment.";
-  }
-
-  return "Couldn't send your message right now. Please try again or reach out directly by email.";
 }
 
 export function Contact() {
@@ -109,7 +54,7 @@ export function Contact() {
         }
       }
       setInlineError({
-        message: getFriendlyFirebaseError(error),
+        message: getFriendlyFirebaseError(error, { scope: "contact", operationType }),
         retryAction,
       });
     },
@@ -214,45 +159,49 @@ export function Contact() {
       subtitle="Interested in working together or just want to talk tech?"
     >
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
-        <div>
-          <h3 className="text-fluid-h3 font-display font-bold mb-6">
-            Building the future of <span className="text-primary italic">systems</span> and{" "}
-            <span className="text-primary italic">interfaces</span>.
-          </h3>
-          <p className="text-muted-foreground text-base sm:text-lg mb-10 leading-relaxed font-light">
-            I&apos;m currently open to Frontend Developer and Network Engineer roles. If you&apos;re looking for an engineer with a systems mindset and a passion for polished UI, let&apos;s talk.
-          </p>
+        <div className="flex flex-col justify-between space-y-10">
+          <div className="space-y-5">
+            <h3 className="text-fluid-h3 font-display font-semibold tracking-tight text-balance max-w-xl">
+              Building the future of{" "}
+              <span className="text-primary italic whitespace-nowrap">systems</span>{" "}
+              and{" "}
+              <span className="text-primary italic whitespace-nowrap">interfaces.</span>
+            </h3>
+            <p className="text-muted-foreground text-base sm:text-lg max-w-lg leading-[1.62] font-normal">
+              I&apos;m currently open to Frontend Developer and Network Engineer roles. If you&apos;re looking for an engineer with a systems mindset and a passion for polished UI, let&apos;s talk.
+            </p>
+          </div>
 
-          <div className="space-y-6">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-full bg-secondary flex items-center justify-center">
-                <Mail className="h-5 w-5 text-primary" />
+          <div className="space-y-4">
+            <div className="flex items-center gap-4 p-4 rounded-2xl bg-zinc-50/85 dark:bg-zinc-900/55 border border-zinc-200/90 dark:border-zinc-800/90">
+              <div className="h-11 w-11 rounded-xl bg-white dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/70 flex items-center justify-center shrink-0">
+                <Mail className="h-4.5 w-4.5 text-primary" />
               </div>
-              <div>
-                <p className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
+              <div className="min-w-0">
+                <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-muted-foreground">
                   Email
                 </p>
                 <a
                   href={`mailto:${identity.email}`}
-                  className="text-base sm:text-lg font-medium hover:text-primary transition-colors break-all sm:break-normal"
+                  className="text-sm sm:text-base font-medium hover:text-primary transition-colors break-all sm:break-normal"
                 >
                   {identity.email}
                 </a>
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-full bg-secondary flex items-center justify-center">
-                <Github className="h-5 w-5 text-primary" />
+            <div className="flex items-center gap-4 p-4 rounded-2xl bg-zinc-50/85 dark:bg-zinc-900/55 border border-zinc-200/90 dark:border-zinc-800/90">
+              <div className="h-11 w-11 rounded-xl bg-white dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/70 flex items-center justify-center shrink-0">
+                <Github className="h-4.5 w-4.5 text-primary" />
               </div>
-              <div>
-                <p className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
+              <div className="min-w-0">
+                <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-muted-foreground">
                   GitHub
                 </p>
                 <a
                   href={identity.github}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-lg font-medium hover:text-primary transition-colors"
+                  className="text-sm sm:text-base font-medium hover:text-primary transition-colors"
                 >
                   github.com/sufyanhabib
                 </a>
@@ -261,7 +210,7 @@ export function Contact() {
           </div>
         </div>
 
-        <div className="bg-secondary/20 border border-border/50 rounded-2xl sm:rounded-3xl p-6 sm:p-8 md:p-10 space-y-6">
+        <div className="bg-zinc-50/90 dark:bg-zinc-900/60 border border-zinc-200/90 dark:border-zinc-800/90 rounded-2xl sm:rounded-3xl p-6 sm:p-8 md:p-10 space-y-6 shadow-xs">
           {inlineError && (
             <div
               role="alert"
@@ -297,10 +246,10 @@ export function Contact() {
 
           <form className="space-y-6" onSubmit={handleSubmit} noValidate>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <label
                   htmlFor="contact-name"
-                  className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground"
+                  className="block text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-muted-foreground"
                 >
                   Name
                 </label>
@@ -317,14 +266,14 @@ export function Contact() {
                     setValidationError(null);
                     setSentNotice(false);
                   }}
-                  className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  className="w-full bg-white dark:bg-zinc-950/80 border border-zinc-300/85 dark:border-zinc-800 rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 focus:ring-2 focus:ring-primary/20 transition-all"
                   placeholder="Your Name"
                 />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <label
                   htmlFor="contact-email"
-                  className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground"
+                  className="block text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-muted-foreground"
                 >
                   Email
                 </label>
@@ -341,21 +290,21 @@ export function Contact() {
                     setValidationError(null);
                     setSentNotice(false);
                   }}
-                  className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  className="w-full bg-white dark:bg-zinc-950/80 border border-zinc-300/85 dark:border-zinc-800 rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 focus:ring-2 focus:ring-primary/20 transition-all"
                   placeholder="you@example.com"
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="contact-message"
-                  className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground"
+                  className="block text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-muted-foreground"
                 >
                   Message
                 </label>
-                <span className="text-[10px] font-mono text-muted-foreground">
+                <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
                   {message.trim().length} / {BLUEPRINT_LIMITS.contactMessage.messageMax}
                 </span>
               </div>
@@ -371,7 +320,7 @@ export function Contact() {
                   setValidationError(null);
                   setSentNotice(false);
                 }}
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none"
+                className="w-full bg-white dark:bg-zinc-950/80 border border-zinc-300/85 dark:border-zinc-800 rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 focus:ring-2 focus:ring-primary/20 transition-all resize-none"
                 placeholder="How can I help you?"
               />
             </div>
@@ -387,7 +336,7 @@ export function Contact() {
             )}
 
             {sentNotice && (
-              <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-4 py-3">
+              <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 rounded-xl px-4 py-3">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>Message sent! Thanks for reaching out — I&apos;ll get back to you soon.</span>
               </div>
@@ -397,7 +346,7 @@ export function Contact() {
               type="submit"
               size="lg"
               disabled={submitting}
-              className="w-full rounded-xl py-6 text-xs font-bold uppercase tracking-widest"
+              className="w-full rounded-xl py-6 text-xs font-medium uppercase tracking-widest"
             >
               {submitting ? "Sending..." : "Send Message"}
               <Send className="ml-2 h-4 w-4" />

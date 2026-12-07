@@ -19,10 +19,10 @@ interface TableOfContentsProps {
 
 type FontScale = 'normal' | 'large' | 'xlarge';
 
-const FONT_SCALE_ZOOM: Record<FontScale, string> = {
-  normal: '1',
-  large: '1.08',
-  xlarge: '1.16',
+const FONT_SCALE_SIZE: Record<FontScale, string> = {
+  normal: '100%',
+  large: '108%',
+  xlarge: '116%',
 };
 
 const FONT_SCALE_LABELS: Record<FontScale, string> = {
@@ -68,15 +68,15 @@ export function TableOfContents({ items }: TableOfContentsProps) {
     }
   }, [items, activeId]);
 
-  // Apply font scale to the article content container for reading accessibility
+  // Apply clean CSS fontSize scale to the article content container for reading accessibility
   useEffect(() => {
     const articleEl = document.getElementById('tutorial-article-content');
     if (articleEl) {
-      articleEl.style.zoom = FONT_SCALE_ZOOM[fontScale];
+      articleEl.style.fontSize = FONT_SCALE_SIZE[fontScale];
     }
     return () => {
       if (articleEl) {
-        articleEl.style.zoom = '1';
+        articleEl.style.fontSize = '';
       }
     };
   }, [fontScale]);

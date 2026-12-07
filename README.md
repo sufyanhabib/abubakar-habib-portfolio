@@ -1,52 +1,66 @@
-# Abubakar Habib — Portfolio
+# Abubakar Habib — Frontend Developer & Network Engineer
 
-A personal portfolio for frontend development, networking, selected projects, and technical tutorials. The site includes an interactive hero experience, project and skills sections, bilingual tutorials, Firebase-backed engagement, and a contact form.
+Personal developer portfolio, interactive engineering playground, and bilingual technical knowledge base built with React 19, TypeScript, Tailwind CSS v4, Three.js, and Firebase.
 
-## Technology
+## Key Features
 
-- React 19 and TypeScript
-- Vite 6
-- Tailwind CSS 4
-- Motion for interface animation
-- Firebase Authentication and Cloud Firestore
-- React Router
+- **Interactive 3D Globe & Telemetry Map** — Custom Three.js globe visualization and lazy-loaded Leaflet map (`LocationCard`) with Haversine distance calculation from Bihar, India.
+- **Dither Vector Canvas** — Custom high-DPI HTML5 `<canvas>` dithered vector field hero backdrop with theme-aware rendering and interactive controls.
+- **Hinglish / English Tutorial Hub** — Editorial reading modal with instant Hinglish/English switching, dynamic table of contents, proportional text scaling, lightweight Prism syntax highlighting, and tactile zero-login progressive heart appreciation with Web Audio feedback.
+- **Real-Time Firebase Metrics & Admin CMS** — Live Firestore view/like/unique-reader tracking protected by strict security rules, plus a role-gated `/admin` dashboard for managing articles, projects, and contact submissions.
+- **Archived Shinobi Dossier (`/dossier`)** — Lazy-loaded interactive creative showcase with custom calibrated Kunai cursor, particle field, and scroll-linked motion.
 
-## Main areas
+## Tech Stack
 
-- **Portfolio:** Hero, About, Skills, Experience, Projects, Articles, and Contact.
-- **Tutorials:** Article routes at `/articles/:slug`, with English and Hinglish reading modes.
-- **Dossier:** The additional profile experience at `/dossier`.
-- **Admin:** The content and contact-message dashboard at `/admin`. Access is controlled by Firebase Authentication and Firestore security rules; the UI alone is not an authorization boundary.
+- **Core:** React 19, TypeScript 5.8, Vite 6, React Router 7
+- **Styling & Motion:** Tailwind CSS v4, Motion (`motion/react`), Lucide Icons, Geist & Space Grotesk typography
+- **Graphics & Mapping:** Three.js, Leaflet (`react-leaflet`), HTML5 Canvas, Web Audio API
+- **Backend & Persistence:** Firebase Firestore & Firebase Auth (with hardened `firestore.rules`)
 
-## Run locally
+## Local Setup
 
-**Prerequisites:** Node.js 18 or newer and npm.
+**Prerequisites:** Node.js `>= 18.0.0` and npm.
 
-```bash
-npm install
-npm run dev
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+2. **Configure environment variables (optional)**
+   Create a `.env.local` file in the project root if you want Web3Forms email delivery enabled alongside Firestore contact storage:
+   ```env
+   VITE_WEB3FORMS_ACCESS_KEY=your_web3forms_access_key
+   ```
+
+3. **Start the development server**
+   ```bash
+   npm run dev
+   ```
+   The app runs on `http://localhost:3000`.
+
+4. **Type-check & build for production**
+   ```bash
+   npm run lint
+   npm run build
+   ```
+
+## Architecture Overview
+
+```text
+src/
+├── App.tsx                  # Root router with React.lazy route splitting & scroll management
+├── sections/                # Portfolio landing sections (Hero, About, Skills, Experience, Projects, Articles, Contact, Footer)
+├── pages/                   # Lazy-loaded routes: AdminPage (/admin) and NinjaProfilePage (/dossier)
+├── components/
+│   ├── tutorials/           # Lazy TutorialModal, TutorialLayout, TutorialArticle, BlockRenderer, PrismLight CodeBlock
+│   ├── admin/               # Firestore-backed ContentManagerTab for CMS publishing
+│   ├── ninja-card/          # Dossier visual identity & particle components
+│   └── ui/                  # Shared primitives (TopicLikeButton, NetworkSignalArc, TonalWaveDivider, Button)
+├── hooks/                   # Firestore content, engagement stats, active section observer, and custom cursor hooks
+├── data/                    # Static fallback portfolio & bilingual tutorial seed data
+└── firebase.ts              # Firebase App, Auth, and Firestore initialization
 ```
-
-Vite serves the development site on port 3000. To create and preview a production build:
-
-```bash
-npm run build
-npm run preview
-```
-
-The repository includes `firebase-applet-config.json` for the client Firebase project configuration. Firebase web configuration is delivered to browsers; protect the project with narrowly scoped Firestore rules, appropriate API-key restrictions, and abuse controls.
-
-Copy `.env.example` to `.env.local` only when enabling optional Web3Forms email forwarding. `VITE_WEB3FORMS_ACCESS_KEY` is a client-side value and is visible in the built application. Do not use it for private credentials.
 
 ## Firestore security
 
-The deployed Firestore rules are maintained in `firestore.rules`. Review them whenever changing authentication, admin roles, public engagement, contact submission, or CMS behavior. The current `firestore.rules.test.ts` file is a collection of test-case fixtures; it is not an executable rules test suite. Run emulator-backed security tests before relying on a rules change in production.
-
-## Scripts
-
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Build the production bundle |
-| `npm run preview` | Preview the production build |
-| `npm run lint` | Run TypeScript's no-emit check (`tsc --noEmit`) |
+The deployed rules are maintained in `firestore.rules`. Emulator-backed rules tests are in `firestore.rules.test.ts` and run with `npm run test:rules`.

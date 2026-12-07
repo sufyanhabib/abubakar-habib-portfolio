@@ -45,7 +45,7 @@ export function TutorialArticle({
             transition={{ duration: 0.45, delay: 0.05 }}
           >
             <h2
-              className={`text-[22px] sm:text-[26px] font-display font-bold tracking-tight leading-snug mb-4 text-zinc-900 dark:text-white ${
+              className={`text-[22px] sm:text-[26px] font-display font-semibold tracking-tight leading-snug mb-4 text-zinc-900 dark:text-white ${
                 idx === 0 ? "mt-0" : "mt-12"
               }`}
             >

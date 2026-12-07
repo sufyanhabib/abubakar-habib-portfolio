@@ -9,7 +9,10 @@ const INITIAL_PROJECT_COUNT = 6;
 
 export function Projects() {
   const [showAll, setShowAll] = useState(false);
-  const { projects } = usePortfolioContent({ includeDrafts: false });
+  const { projects } = usePortfolioContent({
+    includeDrafts: false,
+    loadArticles: false,
+  });
 
   const totalCount = projects.length;
   const visibleProjects = showAll

@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, type FieldValue, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import {
   auth,
   BLUEPRINT_LIMITS,
@@ -69,7 +69,14 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (!existingSnap.exists()) {
-      const createPayload: Record<string, unknown> = {
+      const createPayload: {
+        uid: string;
+        displayName: string;
+        email: string;
+        photoURL?: string;
+        createdAt: FieldValue;
+        updatedAt: FieldValue;
+      } = {
         uid: activeUser.uid,
         displayName,
         email,
@@ -86,7 +93,11 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.CREATE, userPath);
       }
     } else {
-      const updatePayload: Record<string, unknown> = {
+      const updatePayload: {
+        displayName: string;
+        photoURL?: string;
+        updatedAt: FieldValue;
+      } = {
         displayName,
         updatedAt: serverTimestamp(),
       };
@@ -123,13 +134,16 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
 
       let registryAdmin = false;
       if (!bootstrapAdmin && nextUser.emailVerified) {
-        const adminPath = `admins/${nextUser.uid}`;
         try {
           const adminSnap = await getDoc(doc(db, 'admins', nextUser.uid));
           registryAdmin = adminSnap.exists();
         } catch (error) {
-          // Only log structured error; do not crash app on optional admin probe
-          console.error('Admin check error:', error, adminPath);
+          // Fail closed for registry-admin access without exposing user identity or raw errors.
+          const errorCode =
+            typeof error === 'object' && error !== null && 'code' in error
+              ? String((error as { code?: unknown }).code || 'unknown')
+              : 'unknown';
+          console.warn('Admin registry lookup failed; access remains restricted.', errorCode);
         }
       }
 
@@ -138,7 +152,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
       try {
         await ensureUserProfile(nextUser);
       } catch (error) {
-        console.error('Profile sync error:', error);
+        console.warn('User profile sync failed; protected features remain unavailable.');
       } finally {
         setIsAuthReady(true);
       }
@@ -151,10 +165,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
     setAuthLoading(true);
     setAuthError(null);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      if (result.user) {
-        await ensureUserProfile(result.user);
-      }
+      await signInWithPopup(auth, googleProvider);
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code;
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -167,7 +178,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setAuthLoading(false);
     }
-  }, [ensureUserProfile]);
+  }, []);
 
   const logout = useCallback(async () => {
     setAuthLoading(true);

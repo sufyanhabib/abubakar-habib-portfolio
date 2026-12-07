@@ -31,6 +31,7 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
   const travelingDotRef = useRef<HTMLDivElement>(null);
   const mobileBarRef = useRef<HTMLDivElement>(null);
   const qBoxGlowRef = useRef<HTMLDivElement>(null);
+  const pathLengthRef = useRef<number>(0);
 
   const [trackHeight, setTrackHeight] = useState<number>(1150);
 
@@ -87,7 +88,7 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
       const qBox = qBoxGlowRef.current;
 
       if (pathEl) {
-        const totalLen = pathEl.getTotalLength();
+        const totalLen = pathLengthRef.current;
         if (totalLen > 0) {
           pathEl.style.strokeDasharray = `${totalLen}`;
           pathEl.style.strokeDashoffset = `${totalLen * (1 - p)}`;
@@ -134,6 +135,9 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
       }
     };
 
+    // Cache SVG path length whenever wavePath or trackHeight updates
+    pathLengthRef.current = activePathRef.current?.getTotalLength() ?? 0;
+
     // Initialize immediately on mount and whenever trackHeight changes
     targetProgress = computeTargetProgress();
     currentProgress = targetProgress;
@@ -150,15 +154,11 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
     };
   }, [trackHeight, wavePath]);
 
-  // Milestones in chronological order (Top to Bottom: MCA -> Junior Consultant)
+  // Milestones in chronological order (oldest to latest)
   const experienceData = portfolioData.experience || [];
-  const milestones = [
-    experienceData[4], // MCA
-    experienceData[3], // Open Source
-    experienceData[2], // Summer Hackathon
-    experienceData[1], // Trainee Engineer
-    experienceData[0], // Junior Consultant
-  ].filter((m): m is (typeof experienceData)[number] => Boolean(m && m.role));
+  const milestones = [...experienceData]
+    .reverse()
+    .filter((m): m is (typeof experienceData)[number] => Boolean(m && m.role));
 
   const scrollToContact = () => {
     const contactSection = document.getElementById("contact");
@@ -279,12 +279,12 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
                     {/* Glass Highlight */}
                     <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-foreground/[0.03] dark:from-white/5 to-transparent pointer-events-none" />
 
-                    <div className="flex items-center gap-2.5 text-[#FF9933] font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.35em] mb-3 font-bold">
+                    <div className="flex items-center gap-2.5 text-[#FF9933] font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.35em] mb-3 font-medium">
                       <Calendar className="h-3.5 w-3.5 shrink-0" />
                       <span>{milestone.period}</span>
                     </div>
 
-                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-display font-bold mb-2 group-hover:text-[#FF9933] transition-colors duration-300">
+                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-display font-semibold mb-2 group-hover:text-[#FF9933] transition-colors duration-300">
                       {milestone.role}
                     </h3>
 
@@ -299,7 +299,7 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
                       </span>
                     </div>
 
-                    <p className="text-muted-foreground mb-4 sm:mb-5 leading-relaxed font-light text-sm sm:text-base">
+                    <p className="text-muted-foreground mb-4 sm:mb-5 leading-[1.6] font-normal text-sm sm:text-base">
                       {milestone.description}
                     </p>
 
@@ -307,7 +307,7 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
                       {milestone.achievements.map((achievement, j) => (
                         <li
                           key={j}
-                          className="flex items-start gap-3 text-xs sm:text-sm text-muted-foreground/90 leading-relaxed"
+                          className="flex items-start gap-3 text-xs sm:text-sm text-muted-foreground/90 leading-[1.6]"
                         >
                           <div className="h-1.5 w-1.5 rounded-full bg-[#FF9933] shadow-[0_0_10px_#FF9933] mt-2 shrink-0" />
                           <span>{achievement}</span>
@@ -351,7 +351,7 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
             </span>
           </div>
           <div className="mt-3 text-center">
-            <p className="text-[11px] sm:text-[12px] font-mono uppercase tracking-[0.4em] text-[#138808] font-bold">
+            <p className="text-[11px] sm:text-[12px] font-mono uppercase tracking-[0.4em] text-[#138808] font-semibold">
               What&apos;s next?
             </p>
             <div className="flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground opacity-80 lg:opacity-0 lg:group-hover/qbox:opacity-100 transition-opacity mt-1">

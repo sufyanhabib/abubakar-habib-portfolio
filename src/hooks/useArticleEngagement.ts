@@ -34,7 +34,6 @@ export interface ArticleCommentRecord {
   authorUid: string;
   authorName: string;
   authorPhotoURL?: string;
-  isAuthorAdmin?: boolean;
   content: string;
   createdAt: Timestamp | null;
 }
@@ -272,7 +271,7 @@ export function useUserBookmarks() {
  * and real-time comments/Q&A for an active tutorial modal.
  */
 export function useTutorialEngagement(articleId: string | null, isOpen: boolean) {
-  const { user, isAuthReady, isProfileReady, isAdmin, ensureUserProfile } = useFirebase();
+  const { user, isAuthReady, isProfileReady, ensureUserProfile } = useFirebase();
 
   const [hasLiked, setHasLiked] = useState(false);
   const [likeBusy, setLikeBusy] = useState(false);
@@ -393,7 +392,6 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
             authorName: String(data.authorName || "Anonymous"),
             authorPhotoURL:
               typeof data.authorPhotoURL === "string" ? data.authorPhotoURL : undefined,
-            isAuthorAdmin: Boolean(data.isAuthorAdmin),
             content: String(data.content || ""),
             createdAt: (data.createdAt as Timestamp | null) ?? null,
           };
@@ -554,10 +552,6 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
         if (authorPhotoURL) {
           payload.authorPhotoURL = authorPhotoURL;
         }
-        if (isAdmin) {
-          payload.isAuthorAdmin = true;
-        }
-
         await addDoc(collection(db, "articleComments"), payload);
         return true;
       } catch (error) {
@@ -573,7 +567,7 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
         setCommentSubmitting(false);
       }
     },
-    [articleId, user, isProfileReady, isAdmin, ensureUserProfile]
+    [articleId, user, isProfileReady, ensureUserProfile]
   );
 
   // Delete a comment (allowed for comment owner or admin)

@@ -5,7 +5,7 @@ import { useKunaiCursor } from "@/hooks/useKunaiCursor";
 interface ShinobiKunaiCursorProps {
   /**
    * Path to the kunai image asset.
-   * @default "/Kunai.png"
+   * @default "/kunai.png"
    */
   assetUrl?: string;
   /**
@@ -29,7 +29,7 @@ interface ShinobiKunaiCursorProps {
  * - CSS cursor fallback for lower-end environments
  */
 export const ShinobiKunaiCursor: React.FC<ShinobiKunaiCursorProps> = ({
-  assetUrl = "/Kunai.png",
+  assetUrl = "/kunai.png",
   scopeClass = "shinobi-dossier-page",
 }) => {
   const { x, y, isVisible, isHovered, isPressed, targetType, isTouchDevice } = useKunaiCursor();
@@ -140,6 +140,12 @@ export const ShinobiKunaiCursor: React.FC<ShinobiKunaiCursorProps> = ({
                   : "filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.65)]"
               }`}
               draggable={false}
+              onError={(e) => {
+                const target = e.currentTarget;
+                if (!target.src.includes('kunai.svg')) {
+                  target.src = '/kunai.svg';
+                }
+              }}
             />
 
             {/* Sharp Tip Tactical Crosshair / Chakra Flare Dot */}

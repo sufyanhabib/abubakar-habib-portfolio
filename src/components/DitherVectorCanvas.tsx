@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Network, Activity, Grid, Sparkles, SlidersHorizontal, Zap } from "lucide-react";
 
 export type DitherAlgorithm = "bayer" | "floyd-steinberg";
@@ -195,6 +196,7 @@ export function DitherVectorCanvas({
     active: false,
   });
   const loadedImageRef = useRef<HTMLImageElement | null>(null);
+  const ensureLoopRunningRef = useRef<(() => void) | null>(null);
 
   // Keep refs synchronized with state
   presetRef.current = preset;
@@ -210,6 +212,7 @@ export function DitherVectorCanvas({
       const dark = root.classList.contains("dark");
       setIsDark(dark);
       isDarkRef.current = dark;
+      ensureLoopRunningRef.current?.();
     };
     syncTheme();
     const observer = new MutationObserver(syncTheme);
@@ -232,10 +235,12 @@ export function DitherVectorCanvas({
       maxRadius,
       intensity: 1.0,
     });
+    ensureLoopRunningRef.current?.();
   }, []);
 
-  // Rebuild grid nodes and compute Bayer 4x4 & Floyd-Steinberg weights
-  const rebuildGrid = useCallback(() => {
+  // Rebuild grid nodes and compute Bayer 4x4 & Floyd-Steinberg weights.
+  // When preservePhysics is true and grid dimensions haven't changed, node positions & velocities stay intact.
+  const rebuildGrid = useCallback((options?: { preservePhysics?: boolean; onlyIfResized?: boolean }) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -257,13 +262,18 @@ export function DitherVectorCanvas({
     const pixelWidth = Math.floor(width * dpr);
     const pixelHeight = Math.floor(height * dpr);
 
-    if (
+    const dimensionsChanged =
       canvas.width !== pixelWidth ||
       canvas.height !== pixelHeight ||
       sizeRef.current.width !== width ||
       sizeRef.current.height !== height ||
-      sizeRef.current.dpr !== dpr
-    ) {
+      sizeRef.current.dpr !== dpr;
+
+    if (options?.onlyIfResized && !dimensionsChanged && nodesRef.current.length > 0) {
+      return;
+    }
+
+    if (dimensionsChanged) {
       canvas.width = pixelWidth;
       canvas.height = pixelHeight;
       const ctx = canvas.getContext("2d");
@@ -335,6 +345,24 @@ export function DitherVectorCanvas({
       }
     }
 
+    const prevNodes = nodesRef.current;
+    const canReusePhysics =
+      Boolean(options?.preservePhysics) &&
+      !dimensionsChanged &&
+      prevNodes.length === cols * rows &&
+      gridMetaRef.current.cols === cols &&
+      gridMetaRef.current.rows === rows &&
+      gridMetaRef.current.spacing === spacing;
+
+    if (canReusePhysics) {
+      for (let i = 0; i < prevNodes.length; i++) {
+        prevNodes[i].baseWeight = rawWeights[i];
+        prevNodes[i].floydWeight = Math.max(0.32, Math.min(1, floydWeights[i]));
+        prevNodes[i].isHub = hubFlags[i] === 1;
+      }
+      return;
+    }
+
     const nextNodes: DotNode[] = new Array(cols * rows);
     for (let r = 0; r < rows; r++) {
       const ny = rows > 1 ? r / (rows - 1) : 0.5;
@@ -379,29 +407,21 @@ export function DitherVectorCanvas({
   useEffect(() => {
     if (!imageSrc) {
       loadedImageRef.current = null;
-      rebuildGrid();
+      rebuildGrid({ preservePhysics: true });
       return;
     }
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
       loadedImageRef.current = img;
-      rebuildGrid();
+      rebuildGrid({ preservePhysics: true });
     };
     img.onerror = () => {
       loadedImageRef.current = null;
-      rebuildGrid();
+      rebuildGrid({ preservePhysics: true });
     };
     img.src = imageSrc;
   }, [imageSrc, rebuildGrid]);
-
-  // Rebuild grid immediately when preset, algorithm, or density changes
-  useEffect(() => {
-    presetRef.current = preset;
-    algorithmRef.current = algorithm;
-    densityRef.current = density;
-    rebuildGrid();
-  }, [preset, algorithm, density, rebuildGrid]);
 
   // Resize listener + ResizeObserver on parent container for tall mobile viewports
   useEffect(() => {
@@ -409,10 +429,11 @@ export function DitherVectorCanvas({
     if (!canvas) return;
 
     const handleResize = () => {
-      rebuildGrid();
+      rebuildGrid({ onlyIfResized: true });
+      ensureLoopRunningRef.current?.();
     };
 
-    handleResize();
+    rebuildGrid({ onlyIfResized: true });
     window.addEventListener("resize", handleResize, { passive: true });
     window.addEventListener("orientationchange", handleResize, { passive: true });
 
@@ -452,9 +473,14 @@ export function DitherVectorCanvas({
         pointerRef.current.x = e.clientX - rect.left;
         pointerRef.current.y = e.clientY - rect.top;
         pointerRef.current.active = true;
+        ensureLoopRunningRef.current?.();
       } else {
         pointerRef.current.active = false;
       }
+    };
+
+    const handleMouseLeave = () => {
+      pointerRef.current.active = false;
     };
 
     const handleMouseDown = (e: MouseEvent) => {
@@ -473,24 +499,35 @@ export function DitherVectorCanvas({
 
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
     window.addEventListener("mousedown", handleMouseDown, { passive: true });
+    document.addEventListener("mouseleave", handleMouseLeave);
 
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("mouseleave", handleMouseLeave);
     };
   }, [firePulse]);
 
-  // Continuous 60fps Canvas 2D rendering loop
+  // Continuous 60fps Canvas 2D rendering loop (pauses cleanly when off-screen or tab hidden)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let rafId = 0;
-    const startTime = performance.now();
+    let rafId: number | null = null;
+    let isInViewport = true;
+    let isTabVisible = !document.hidden;
+    let elapsedSec = 0;
+    let lastFrameTime = performance.now();
 
-    const render = (now: number) => {
+    const checkRectVisibility = () => {
+      const target = wrapperRef.current?.parentElement ?? wrapperRef.current ?? canvas;
+      const rect = target.getBoundingClientRect();
+      return rect.bottom > -120 && rect.top < window.innerHeight + 120;
+    };
+
+    const drawFrame = (now: number) => {
       const expectedDpr = Math.min(window.devicePixelRatio || 1, 2);
       if (
         nodesRef.current.length === 0 ||
@@ -503,6 +540,13 @@ export function DitherVectorCanvas({
         rebuildGrid();
       }
 
+      const rawDtMs = now - lastFrameTime;
+      lastFrameTime = now;
+      const clampedDtMs = rawDtMs > 0 ? Math.min(rawDtMs, 50) : 16.667;
+      const dtFactor = Math.min(2, Math.max(0.25, clampedDtMs / 16.667));
+      const damping = Math.pow(0.78, dtFactor);
+      elapsedSec += clampedDtMs * 0.001;
+
       const { width, height, dpr } = sizeRef.current;
       if (width > 0 && height > 0) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -513,7 +557,7 @@ export function DitherVectorCanvas({
           ctx.fillRect(0, 0, width, height);
         }
 
-        const t = (now - startTime) * 0.001;
+        const t = elapsedSec;
         const dark = isDarkRef.current;
         const currentPreset = presetRef.current;
         const currentAlgo = algorithmRef.current;
@@ -537,7 +581,7 @@ export function DitherVectorCanvas({
         // Update active expanding shockwave rings
         for (let p = pulses.length - 1; p >= 0; p--) {
           const sw = pulses[p];
-          sw.radius += 16;
+          sw.radius += 16 * dtFactor;
           sw.intensity = Math.max(0, 1 - sw.radius / sw.maxRadius);
 
           // Draw subtle emerald shockwave ring
@@ -579,7 +623,7 @@ export function DitherVectorCanvas({
             if (dSq < radiusSq && dSq > 0.01) {
               const dist = Math.sqrt(dSq);
               cursorBoost = 1 - dist / repulsionRadius;
-              const push = cursorBoost * repulsionStrength * 0.25;
+              const push = cursorBoost * repulsionStrength * 0.25 * dtFactor;
               node.vx += (dx / dist) * push;
               node.vy += (dy / dist) * push;
             }
@@ -596,16 +640,16 @@ export function DitherVectorCanvas({
             if (band < 65 && dist > 0.1) {
               const factor = (1 - band / 65) * sw.intensity;
               pulseBoost = Math.max(pulseBoost, factor);
-              node.vx += (dx / dist) * factor * 9.5;
-              node.vy += (dy / dist) * factor * 9.5;
+              node.vx += (dx / dist) * factor * 9.5 * dtFactor;
+              node.vy += (dy / dist) * factor * 9.5 * dtFactor;
             }
           }
 
           // Spring return physics
-          node.vx = (node.vx + (targetOriginX - node.x) * 0.14) * 0.78;
-          node.vy = (node.vy + (targetOriginY - node.y) * 0.14) * 0.78;
-          node.x += node.vx;
-          node.y += node.vy;
+          node.vx = (node.vx + (targetOriginX - node.x) * 0.14 * dtFactor) * damping;
+          node.vy = (node.vy + (targetOriginY - node.y) * 0.14 * dtFactor) * damping;
+          node.x += node.vx * dtFactor;
+          node.y += node.vy * dtFactor;
 
           // Dramatically different preset animations
           let dynamicWeight = node.baseWeight;
@@ -661,7 +705,7 @@ export function DitherVectorCanvas({
 
           if (pulseBoost > 0.35 || cursorBoost > 0.45) {
             ctx.fillStyle = hotFill;
-          } else if (highlight || passesBayer && node.isHub) {
+          } else if (highlight || (passesBayer && node.isHub)) {
             ctx.fillStyle = accentFill;
           } else {
             ctx.fillStyle = baseColor;
@@ -727,12 +771,72 @@ export function DitherVectorCanvas({
           ctx.stroke();
         }
       }
-
-      rafId = requestAnimationFrame(render);
     };
 
-    rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
+    const renderLoop = (now: number) => {
+      if (!isInViewport || !isTabVisible) {
+        rafId = null;
+        return;
+      }
+      drawFrame(now);
+      rafId = requestAnimationFrame(renderLoop);
+    };
+
+    const syncLoop = () => {
+      if (isInViewport && isTabVisible) {
+        if (rafId === null) {
+          lastFrameTime = performance.now();
+          rafId = requestAnimationFrame(renderLoop);
+        }
+      } else if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    ensureLoopRunningRef.current = () => {
+      isTabVisible = !document.hidden;
+      if (!isInViewport && checkRectVisibility()) {
+        isInViewport = true;
+      }
+      syncLoop();
+    };
+
+    const observeTarget = wrapperRef.current?.parentElement ?? wrapperRef.current ?? canvas;
+    const intersectionObserver =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              const latest = entries[entries.length - 1];
+              if (!latest) return;
+              isInViewport = latest.isIntersecting || checkRectVisibility();
+              syncLoop();
+            },
+            { threshold: 0, rootMargin: "120px 0px" }
+          )
+        : null;
+    intersectionObserver?.observe(observeTarget);
+
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible) {
+        isInViewport = checkRectVisibility();
+      }
+      syncLoop();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    // Draw initial frame immediately and start smooth loop
+    isInViewport = checkRectVisibility();
+    drawFrame(lastFrameTime);
+    syncLoop();
+
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      ensureLoopRunningRef.current = null;
+      intersectionObserver?.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [
     dotSize,
     backgroundColor,
@@ -746,7 +850,7 @@ export function DitherVectorCanvas({
   const handleSelectPreset = (nextPreset: DitherPreset) => {
     presetRef.current = nextPreset;
     setPreset(nextPreset);
-    rebuildGrid();
+    rebuildGrid({ preservePhysics: true });
     firePulse();
   };
 
@@ -755,7 +859,6 @@ export function DitherVectorCanvas({
       algorithmRef.current === "bayer" ? "floyd-steinberg" : "bayer";
     algorithmRef.current = nextAlgo;
     setAlgorithm(nextAlgo);
-    rebuildGrid();
     firePulse();
   };
 
@@ -787,75 +890,82 @@ export function DitherVectorCanvas({
         />
       </div>
 
-      {showControls && (
-        <div
-          role="toolbar"
-          aria-label="Dither matrix visual presets"
-          onMouseDown={(e) => e.stopPropagation()}
-          className="pointer-events-auto absolute bottom-16 sm:bottom-20 right-16 sm:right-[4.5rem] z-20 flex flex-nowrap items-center gap-1.5 p-1.5 max-w-[calc(100vw-5.25rem)] overflow-x-auto rounded-2xl bg-card/95 backdrop-blur-2xl border border-border shadow-2xl select-none"
-        >
-          {(Object.keys(PRESET_META) as DitherPreset[]).map((presetKey) => {
-            const item = PRESET_META[presetKey];
-            const Icon = item.icon;
-            const isSelected = preset === presetKey;
-
-            return (
-              <button
-                key={presetKey}
-                type="button"
-                onClick={() => handleSelectPreset(presetKey)}
-                aria-pressed={isSelected}
-                className={`cursor-pointer min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  isSelected
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/25 font-semibold"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-
-          <div className="h-4 w-px bg-border/70 mx-0.5 hidden sm:block" aria-hidden="true" />
-
-          {/* Dither Algorithm Switcher */}
-          <button
-            type="button"
-            onClick={handleToggleAlgorithm}
-            aria-label={`Dither algorithm: ${algorithm}. Click to switch.`}
-            title="Switch Dither Algorithm (Bayer 4x4 / Floyd-Steinberg)"
-            className="cursor-pointer min-h-[34px] px-2.5 py-1.5 rounded-xl text-[11px] font-mono text-foreground/90 hover:text-foreground hover:bg-muted/60 bg-muted/40 border border-border/70 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      <AnimatePresence initial={false}>
+        {showControls && (
+          <motion.div
+            key="dither-canvas-toolbar"
+            role="toolbar"
+            aria-label="Dither matrix visual presets"
+            onMouseDown={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, x: 10, scale: 0.96 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 10, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="pointer-events-auto absolute bottom-16 sm:bottom-20 right-16 sm:right-[4.5rem] z-20 flex flex-nowrap items-center gap-1.5 p-1.5 max-w-[calc(100vw-5.25rem)] overflow-x-auto rounded-2xl bg-card/95 backdrop-blur-2xl border border-border shadow-2xl select-none"
           >
-            <Sparkles className="w-3 h-3 text-primary" aria-hidden="true" />
-            <span>{algorithm === "bayer" ? "Bayer 4×4" : "Floyd-Steinberg"}</span>
-          </button>
+            {(Object.keys(PRESET_META) as DitherPreset[]).map((presetKey) => {
+              const item = PRESET_META[presetKey];
+              const Icon = item.icon;
+              const isSelected = preset === presetKey;
 
-          {/* Live Dot Density Switcher */}
-          <button
-            type="button"
-            onClick={handleCycleDensity}
-            aria-label={`Dot density: ${DENSITY_LABELS[density]}. Click to cycle density.`}
-            title="Cycle Dot Density (Low: 28px / Med: 18px / High: 11px)"
-            className="cursor-pointer min-h-[34px] px-2.5 py-1.5 rounded-xl text-[11px] font-mono tabular-nums text-foreground/90 hover:text-foreground hover:bg-muted/60 bg-muted/40 border border-border/70 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <SlidersHorizontal className="w-3 h-3 text-primary" aria-hidden="true" />
-            <span>Density: {DENSITY_LABELS[density]}</span>
-          </button>
+              return (
+                <button
+                  key={presetKey}
+                  type="button"
+                  onClick={() => handleSelectPreset(presetKey)}
+                  aria-pressed={isSelected}
+                  className={`cursor-pointer min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    isSelected
+                      ? "bg-primary text-primary-foreground shadow-md shadow-primary/25 font-semibold"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
 
-          {/* Radial Shockwave Pulse Button */}
-          <button
-            type="button"
-            onClick={handlePulseClick}
-            aria-label="Fire radial shockwave pulse across the dot matrix"
-            title="Fire Radial Shockwave Pulse"
-            className="cursor-pointer min-h-[34px] px-2.5 py-1.5 rounded-xl text-[11px] font-mono text-primary hover:bg-primary/20 bg-primary/10 border border-primary/40 flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <Zap className="w-3 h-3" aria-hidden="true" />
-            <span>Pulse</span>
-          </button>
-        </div>
-      )}
+            <div className="h-4 w-px bg-border/70 mx-0.5 hidden sm:block" aria-hidden="true" />
+
+            {/* Dither Algorithm Switcher */}
+            <button
+              type="button"
+              onClick={handleToggleAlgorithm}
+              aria-label={`Dither algorithm: ${algorithm}. Click to switch.`}
+              title="Switch Dither Algorithm (Bayer 4x4 / Floyd-Steinberg)"
+              className="cursor-pointer min-h-[34px] px-2.5 py-1.5 rounded-xl text-[11px] font-mono text-foreground/90 hover:text-foreground hover:bg-muted/60 bg-muted/40 border border-border/70 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Sparkles className="w-3 h-3 text-primary" aria-hidden="true" />
+              <span>{algorithm === "bayer" ? "Bayer 4×4" : "Floyd-Steinberg"}</span>
+            </button>
+
+            {/* Live Dot Density Switcher */}
+            <button
+              type="button"
+              onClick={handleCycleDensity}
+              aria-label={`Dot density: ${DENSITY_LABELS[density]}. Click to cycle density.`}
+              title="Cycle Dot Density (Low: 28px / Med: 18px / High: 11px)"
+              className="cursor-pointer min-h-[34px] px-2.5 py-1.5 rounded-xl text-[11px] font-mono tabular-nums text-foreground/90 hover:text-foreground hover:bg-muted/60 bg-muted/40 border border-border/70 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <SlidersHorizontal className="w-3 h-3 text-primary" aria-hidden="true" />
+              <span>Density: {DENSITY_LABELS[density]}</span>
+            </button>
+
+            {/* Radial Shockwave Pulse Button */}
+            <button
+              type="button"
+              onClick={handlePulseClick}
+              aria-label="Fire radial shockwave pulse across the dot matrix"
+              title="Fire Radial Shockwave Pulse"
+              className="cursor-pointer min-h-[34px] px-2.5 py-1.5 rounded-xl text-[11px] font-mono text-primary hover:bg-primary/20 bg-primary/10 border border-primary/40 flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Zap className="w-3 h-3" aria-hidden="true" />
+              <span>Pulse</span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

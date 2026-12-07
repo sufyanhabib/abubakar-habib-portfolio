@@ -10,12 +10,28 @@ import { Footer } from "@/sections/Footer";
 import { SoundProvider } from "@/components/SoundProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { FirebaseProvider } from "@/components/FirebaseProvider";
-import { NinjaProfilePage } from "@/pages/NinjaProfilePage";
-import { AdminPage } from "@/pages/AdminPage";
 import { findSectionElement, normalizeSectionId } from "@/hooks/useActiveSectionObserver";
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { MotionConfig } from "motion/react";
+
+const NinjaProfilePage = lazy(() =>
+  import("@/pages/NinjaProfilePage").then((m) => ({ default: m.NinjaProfilePage }))
+);
+const AdminPage = lazy(() =>
+  import("@/pages/AdminPage").then((m) => ({ default: m.AdminPage }))
+);
+
+function RouteFallback() {
+  return (
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-400 flex items-center justify-center">
+      <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.25em]">
+        <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+        <span>Loading view...</span>
+      </div>
+    </div>
+  );
+}
 
 const NAVBAR_HEADER_OFFSET = 85;
 
@@ -94,7 +110,7 @@ function RouteScrollManager() {
 
 function Portfolio() {
   return (
-    <div className="relative min-h-screen bg-background text-foreground selection:bg-primary/30 selection:text-primary">
+    <div className="relative min-h-screen bg-background text-foreground">
       <Navbar />
       <main className="relative">
         <Hero />
@@ -118,12 +134,15 @@ export default function App() {
           <SoundProvider>
             <BrowserRouter>
               <RouteScrollManager />
-              <Routes>
-                <Route path="/" element={<Portfolio />} />
-                <Route path="/articles/:slug" element={<Portfolio />} />
-                <Route path="/dossier" element={<NinjaProfilePage />} />
-                <Route path="/admin" element={<AdminPage />} />
-              </Routes>
+              <Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  <Route path="/" element={<Portfolio />} />
+                  <Route path="/articles/:slug" element={<Portfolio />} />
+                  <Route path="/dossier" element={<NinjaProfilePage />} />
+                  <Route path="/admin" element={<AdminPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </Suspense>
             </BrowserRouter>
           </SoundProvider>
         </MotionConfig>

@@ -4,7 +4,10 @@ import {
   collection,
   deleteDoc,
   doc,
+  limit,
   onSnapshot,
+  orderBy,
+  query,
   serverTimestamp,
   type Timestamp,
   updateDoc,
@@ -37,6 +40,11 @@ import {
   handleFirestoreError,
   OperationType,
 } from "@/firebase";
+import {
+  getFriendlyFirebaseError,
+  isFirestoreIndexError,
+  isStructuredFirestoreError,
+} from "@/lib/firebaseErrors";
 
 interface AdminContactMessage {
   id: string;
@@ -55,80 +63,6 @@ interface InlineAdminError {
 
 type StatusFilter = "all" | ContactMessageStatus;
 type AdminTab = "inbox" | "content";
-
-function isStructuredFirestoreError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  try {
-    const parsed = JSON.parse(error.message);
-    return Boolean(
-      parsed &&
-        typeof parsed === "object" &&
-        "operationType" in parsed &&
-        "authInfo" in parsed
-    );
-  } catch {
-    return false;
-  }
-}
-
-function getFriendlyAdminError(error: unknown, operationType?: OperationType): string {
-  const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? String((error as { code?: unknown }).code || "").toLowerCase()
-      : "";
-
-  let rawMessage = error instanceof Error ? error.message : String(error ?? "");
-  if (isStructuredFirestoreError(error) && error instanceof Error) {
-    try {
-      const parsed = JSON.parse(error.message) as { error?: string };
-      if (parsed.error) rawMessage = parsed.error;
-    } catch {
-      // Keep rawMessage
-    }
-  }
-  const normalized = `${code} ${rawMessage}`.toLowerCase();
-
-  if (
-    normalized.includes("auth/popup-closed-by-user") ||
-    normalized.includes("auth/cancelled-popup-request")
-  ) {
-    return "Google sign-in was closed before completing. Click Continue with Google to try again.";
-  }
-  if (normalized.includes("auth/popup-blocked")) {
-    return "Your browser blocked the Google sign-in popup. Please allow popups and try again.";
-  }
-  if (normalized.includes("auth/network-request-failed")) {
-    return "Network error during authentication. Please check your connection and retry.";
-  }
-  if (
-    normalized.includes("permission-denied") ||
-    normalized.includes("missing or insufficient permissions")
-  ) {
-    return "Permission denied by Firestore rules. Verify you are signed in with the authorized admin account.";
-  }
-  if (
-    normalized.includes("unavailable") ||
-    normalized.includes("client is offline") ||
-    normalized.includes("could not reach cloud firestore") ||
-    normalized.includes("network")
-  ) {
-    return "Unable to reach Cloud Firestore right now. Check your internet connection and retry.";
-  }
-  if (normalized.includes("not-found")) {
-    return "That message no longer exists — it may have already been deleted.";
-  }
-
-  switch (operationType) {
-    case OperationType.LIST:
-      return "Couldn't load inbox messages right now. Please retry.";
-    case OperationType.UPDATE:
-      return "Couldn't update the message status. Please try again.";
-    case OperationType.DELETE:
-      return "Couldn't delete the message. Please try again.";
-    default:
-      return "Something went wrong while communicating with Firebase. Please try again.";
-  }
-}
 
 function formatMessageDate(timestamp: Timestamp | null): string {
   if (!timestamp) return "Just now";
@@ -186,7 +120,7 @@ export function AdminPage() {
         }
       }
       setInlineError({
-        message: getFriendlyAdminError(error, operationType),
+        message: getFriendlyFirebaseError(error, { scope: "admin", operationType }),
         retryAction,
       });
     },
@@ -202,42 +136,65 @@ export function AdminPage() {
 
     setLoadingInbox(true);
     const messagesRef = collection(db, "contactMessages");
-    const unsubscribe = onSnapshot(
-      messagesRef,
-      (snapshot) => {
-        const next: AdminContactMessage[] = snapshot.docs.map((docSnap) => {
-          const data = docSnap.data();
-          return {
-            id: docSnap.id,
-            senderUid: typeof data.senderUid === "string" ? data.senderUid : undefined,
-            senderName: String(data.senderName || ""),
-            senderEmail: String(data.senderEmail || ""),
-            message: String(data.message || ""),
-            status: (data.status as ContactMessageStatus) || "new",
-            createdAt: (data.createdAt as Timestamp | null) ?? null,
-          };
-        });
+    let active = true;
+    let currentUnsubscribe: (() => void) | null = null;
 
-        next.sort((a, b) => {
-          const timeA = a.createdAt?.toMillis?.() ?? Number.MAX_SAFE_INTEGER;
-          const timeB = b.createdAt?.toMillis?.() ?? Number.MAX_SAFE_INTEGER;
-          return timeB - timeA;
-        });
+    const handleSnapshot = (snapshot: { docs: Array<{ id: string; data: () => Record<string, unknown> }> }) => {
+      if (!active) return;
+      const next: AdminContactMessage[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        return {
+          id: docSnap.id,
+          senderUid: typeof data.senderUid === "string" ? data.senderUid : undefined,
+          senderName: String(data.senderName || ""),
+          senderEmail: String(data.senderEmail || ""),
+          message: String(data.message || ""),
+          status: (data.status as ContactMessageStatus) || "new",
+          createdAt: (data.createdAt as Timestamp | null) ?? null,
+        };
+      });
 
-        setMessages(next);
-        setLoadingInbox(false);
-        setInlineError(null);
-      },
-      (error) => {
-        setLoadingInbox(false);
-        reportFirestoreFailure(error, OperationType.LIST, "contactMessages", () => {
-          setInlineError(null);
-          setListenerRetryCount((prev) => prev + 1);
-        });
-      }
-    );
+      next.sort((a, b) => {
+        const timeA = a.createdAt?.toMillis?.() ?? Number.MAX_SAFE_INTEGER;
+        const timeB = b.createdAt?.toMillis?.() ?? Number.MAX_SAFE_INTEGER;
+        return timeB - timeA;
+      });
 
-    return () => unsubscribe();
+      setMessages(next);
+      setLoadingInbox(false);
+      setInlineError(null);
+    };
+
+    const subscribe = (ordered: boolean) => {
+      const targetQuery = ordered
+        ? query(messagesRef, orderBy("createdAt", "desc"), limit(100))
+        : query(messagesRef, limit(100));
+
+      currentUnsubscribe = onSnapshot(
+        targetQuery,
+        handleSnapshot,
+        (error) => {
+          if (!active) return;
+          if (ordered && isFirestoreIndexError(error)) {
+            currentUnsubscribe?.();
+            subscribe(false);
+            return;
+          }
+          setLoadingInbox(false);
+          reportFirestoreFailure(error, OperationType.LIST, "contactMessages", () => {
+            setInlineError(null);
+            setListenerRetryCount((prev) => prev + 1);
+          });
+        }
+      );
+    };
+
+    subscribe(true);
+
+    return () => {
+      active = false;
+      currentUnsubscribe?.();
+    };
   }, [isAuthReady, user, isAdmin, listenerRetryCount, reportFirestoreFailure]);
 
   const stats = useMemo(() => {
@@ -319,7 +276,7 @@ export function AdminPage() {
 
   const visibleAuthError =
     authError && authError !== dismissedAuthError
-      ? getFriendlyAdminError(authError)
+      ? getFriendlyFirebaseError(authError, { scope: "admin" })
       : null;
 
   // Loading state while auth initializes
@@ -490,7 +447,7 @@ export function AdminPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-primary/30 selection:text-primary">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Top Admin Header */}
       <header className="sticky top-0 z-30 border-b border-border/50 bg-background/85 backdrop-blur-md">
         <div className="container-responsive py-4 flex flex-wrap items-center justify-between gap-4">
@@ -500,7 +457,7 @@ export function AdminPage() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-base sm:text-lg font-display font-bold tracking-tight">
+                <h1 className="text-base sm:text-lg font-display font-semibold tracking-tight">
                   Admin Console
                 </h1>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono uppercase tracking-widest bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">

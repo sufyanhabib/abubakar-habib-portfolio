@@ -74,19 +74,22 @@ export function Hero() {
       />
 
       {/* Collapsible Canvas Controls Toggle Pill (sits above TonalWaveDivider) */}
-      <div className="absolute bottom-16 sm:bottom-20 right-4 sm:right-6 z-20 flex items-center">
+      <div
+        onMouseDown={(e) => e.stopPropagation()}
+        className="absolute bottom-16 sm:bottom-20 right-4 sm:right-6 z-20 flex items-center"
+      >
         <AnimatePresence mode="wait" initial={false}>
           {!isControlsOpen ? (
             <motion.button
               key="canvas-pill-collapsed"
               type="button"
               onClick={() => {
-                playClick();
                 setIsControlsOpen(true);
+                playClick();
               }}
-              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.94 }}
+              initial={{ opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.94 }}
+              exit={{ opacity: 0, scale: 0.94 }}
               transition={{ duration: 0.18, ease: "easeOut" }}
               aria-expanded={false}
               aria-label="Open canvas controls"
@@ -100,12 +103,12 @@ export function Hero() {
               key="canvas-pill-close"
               type="button"
               onClick={() => {
-                playClick();
                 setIsControlsOpen(false);
+                playClick();
               }}
-              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+              initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.9 }}
+              exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.18, ease: "easeOut" }}
               aria-expanded={true}
               aria-label="Close canvas controls"
@@ -141,34 +144,34 @@ export function Hero() {
           transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
           className="relative isolate text-center lg:text-left order-2 lg:order-1"
         >
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.8 }}
-            className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-background/75 backdrop-blur-md border border-foreground/20 shadow-md mb-6 md:mb-8"
-          >
-            <span className="h-2 w-2 rounded-full bg-muted-foreground animate-pulse" />
-            <span className="text-[11px] sm:text-xs font-mono font-medium uppercase tracking-[0.25em] text-foreground">
-              Available for new opportunities
-            </span>
-          </motion.div>
-
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.8 }}
-            className="text-fluid-h1 font-display font-bold tracking-tighter mb-6 md:mb-8 drop-shadow-[0_4px_20px_hsl(var(--background))]"
+            transition={{ delay: 0.2, duration: 0.8 }}
+            className="text-fluid-h1 font-display font-semibold mb-5 md:mb-6 drop-shadow-[0_4px_20px_hsl(var(--background))]"
           >
             <span className="text-tricolor animate-gradient-x inline-block">
               {identity.name}
             </span>
           </motion.h1>
 
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3, duration: 0.8 }}
+            className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-background/75 backdrop-blur-md border border-foreground/20 shadow-md mb-6 md:mb-8 font-normal"
+          >
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-[11px] sm:text-xs font-mono font-normal uppercase tracking-[0.25em] text-foreground">
+              Available for new opportunities
+            </span>
+          </motion.div>
+
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4, duration: 0.8 }}
-            className="text-lg sm:text-xl md:text-2xl font-display font-semibold text-foreground/95 mb-4 max-w-xl mx-auto lg:mx-0 leading-relaxed drop-shadow-[0_2px_12px_hsl(var(--background))]"
+            className="text-lg sm:text-xl md:text-2xl font-display font-medium text-foreground/95 mb-5 max-w-xl mx-auto lg:mx-0 leading-[1.45] drop-shadow-[0_2px_12px_hsl(var(--background))]"
           >
             {identity.title}
           </motion.h2>
@@ -177,7 +180,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5, duration: 0.8 }}
-            className="text-base md:text-lg text-foreground/85 dark:text-slate-200/95 max-w-lg mx-auto lg:mx-0 mb-12 leading-relaxed font-normal drop-shadow-[0_2px_12px_hsl(var(--background))]"
+            className="text-base md:text-lg text-foreground/85 dark:text-slate-200/95 max-w-lg mx-auto lg:mx-0 mb-8 md:mb-10 leading-relaxed font-normal drop-shadow-[0_2px_12px_hsl(var(--background))]"
           >
             {identity.valueProp}
           </motion.p>
@@ -272,51 +275,42 @@ export function Hero() {
             </div>
 
             {/* Premium Circular Frame */}
-            <div className="relative z-10 w-full h-full rounded-full overflow-hidden border-4 border-primary/20 shadow-2xl shadow-primary/10 bg-muted/30 backdrop-blur-sm">
-              <Suspense fallback={<div className="w-full h-full bg-muted/20 animate-pulse" />}>
+            <div className="relative z-10 w-full h-full rounded-full overflow-hidden border-4 border-primary/20 shadow-2xl shadow-primary/10 bg-[#020203]">
+              <Suspense fallback={<div className="w-full h-full bg-[#020203] animate-pulse" />}>
                 <LazyHeroGlobe />
               </Suspense>
             </div>
 
-            {/* Floating Interactive Badges */}
+            {/* Anchored Status Badges */}
             <motion.div
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              whileHover={{ scale: 1.05, transition: { duration: 0.2 } }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => playClick()}
-              className="absolute top-10 -left-4 md:-left-8 bg-background/85 backdrop-blur-md border-2 border-orange-500/40 px-4 py-2 rounded-full shadow-lg z-20 flex items-center gap-2 cursor-pointer select-none"
+              animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
+              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+              className="pointer-events-none absolute top-6 -left-3 sm:top-8 sm:-left-4 md:top-10 md:-left-4 bg-background/85 dark:bg-[#09090b]/85 border border-orange-500/45 px-4 py-2 rounded-full shadow-lg z-20 flex items-center gap-2.5 whitespace-nowrap select-none"
             >
-              <span className="h-2 w-2 rounded-full bg-orange-500 animate-pulse" />
-              <span className="text-[11px] md:text-xs font-mono font-bold tracking-wider uppercase text-orange-500">
+              <span className="h-2 w-2 rounded-full bg-orange-600 dark:bg-orange-500 shrink-0" />
+              <span className="text-[11px] sm:text-xs font-mono font-medium tracking-wider uppercase text-orange-600 dark:text-orange-500 whitespace-nowrap">
                 Frontend
               </span>
             </motion.div>
 
             <motion.div
-              animate={{ y: [0, 10, 0] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-              whileHover={{ scale: 1.05, transition: { duration: 0.2 } }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => playClick()}
-              className="absolute bottom-8 sm:bottom-12 md:bottom-20 -right-2 sm:-right-4 md:-right-8 bg-background/85 backdrop-blur-md border-2 border-emerald-500/40 px-4 py-2 rounded-full shadow-lg z-20 flex items-center gap-2 cursor-pointer select-none"
+              animate={shouldReduceMotion ? undefined : { y: [0, 6, 0] }}
+              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
+              className="pointer-events-none absolute bottom-5 -right-1 sm:bottom-8 sm:-right-2 md:bottom-12 md:-right-3 bg-background/85 dark:bg-[#09090b]/85 border border-emerald-500/45 dark:border-emerald-500/40 px-4 py-2 rounded-full shadow-lg z-20 flex items-center gap-2.5 whitespace-nowrap select-none"
             >
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-[11px] md:text-xs font-mono font-bold tracking-wider uppercase text-emerald-500">
+              <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-500 shrink-0" />
+              <span className="text-[11px] sm:text-xs font-mono font-medium tracking-wider uppercase text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                 Network
               </span>
             </motion.div>
 
             <motion.div
-              animate={{ x: [0, 8, 0] }}
-              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-              whileHover={{ scale: 1.05, transition: { duration: 0.2 } }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => playClick()}
-              className="absolute top-[35%] sm:top-[40%] md:top-1/2 -right-4 sm:-right-8 md:-right-12 bg-background/85 backdrop-blur-md border-2 border-primary/40 px-4 py-2 rounded-full shadow-lg z-20 flex items-center gap-2 cursor-pointer select-none"
+              animate={shouldReduceMotion ? undefined : { y: [0, -5, 0] }}
+              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1.6 }}
+              className="pointer-events-none absolute top-[38%] -right-2 sm:top-[40%] sm:-right-3 md:top-[42%] md:-right-4 bg-background/85 dark:bg-[#09090b]/90 border border-foreground/25 dark:border-white/35 px-4 py-2 rounded-full shadow-lg z-20 flex items-center gap-2.5 whitespace-nowrap select-none"
             >
-              <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-[11px] md:text-xs font-mono font-bold tracking-wider uppercase text-foreground">
+              <span className="h-2 w-2 rounded-full bg-foreground/60 dark:bg-zinc-400 shrink-0" />
+              <span className="text-[11px] sm:text-xs font-mono font-medium tracking-wider uppercase text-foreground dark:text-zinc-100 whitespace-nowrap">
                 AI Engineer
               </span>
             </motion.div>

@@ -9,6 +9,8 @@ import { useActiveSectionObserver } from "@/hooks/useActiveSectionObserver";
 import { useLocation, useNavigate } from "react-router-dom";
 import { portfolioData } from "@/data/portfolio";
 
+const OBSERVER_THRESHOLDS = [0, 0.1, 0.25, 0.5, 0.75, 1.0];
+
 const navLinks = [
   { name: "About", href: "/#about", id: "about" },
   { name: "Skills", href: "/#skills", id: "skills" },
@@ -21,19 +23,25 @@ const navLinks = [
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [audioPulseKey, setAudioPulseKey] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
 
   const { isMuted, toggleMute, playClick } = useSound();
+
+  const handleAudioToggle = useCallback(() => {
+    setAudioPulseKey((k) => k + 1);
+    toggleMute();
+  }, [toggleMute]);
   
   const sectionIds = useMemo(() => ["hero", ...navLinks.map(link => link.id)], []);
   const { activeSection, scrollToSection } = useActiveSectionObserver(sectionIds, {
     headerOffset: 85,
     rootMargin: "-15% 0px -40% 0px",
-    threshold: [0, 0.1, 0.25, 0.5, 0.75, 1.0],
+    threshold: OBSERVER_THRESHOLDS,
     debounceMs: 35,
     bottomThreshold: 70,
-    defaultSection: null,
+    defaultSection: "hero",
   });
 
   const { scrollYProgress } = useScroll();
@@ -133,9 +141,9 @@ export function Navbar() {
           onClick={(e) => handleLinkClick(e, "hero")}
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
-          className="text-xl font-display font-bold tracking-tighter relative z-[1000] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+          className="text-xl font-display font-semibold tracking-tight relative z-[1000] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
         >
-          <span className="text-tricolor animate-gradient-x">AH.</span>
+          <span className="text-tricolor animate-gradient-x inline-block">AH.</span>
         </motion.a>
 
         {/* Desktop Nav */}
@@ -155,7 +163,7 @@ export function Navbar() {
                   className={cn(
                     "text-sm font-medium transition-colors duration-200 relative py-1 px-1 whitespace-nowrap shrink-0 focus:outline-none focus-visible:text-foreground",
                     isActive
-                      ? "text-foreground font-semibold"
+                      ? "text-foreground"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -173,31 +181,61 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center gap-4 pl-2 border-l border-border/40">
-            <button
-              onClick={toggleMute}
-              className="p-2 rounded-full hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground w-10 h-10 flex items-center justify-center relative overflow-hidden"
+            <motion.button
+              type="button"
+              onClick={handleAudioToggle}
+              whileTap={{ scale: 0.88 }}
+              whileHover={{ scale: 1.06 }}
+              transition={{ type: "spring", stiffness: 450, damping: 24 }}
+              className="p-2 rounded-full hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground w-10 h-10 flex items-center justify-center relative overflow-hidden cursor-pointer"
               aria-label={isMuted ? "Unmute" : "Mute"}
               role="switch"
               aria-checked={!isMuted}
             >
+              {audioPulseKey > 0 && (
+                <motion.span
+                  key={`desktop-audio-ring-${audioPulseKey}`}
+                  aria-hidden="true"
+                  initial={
+                    isMuted
+                      ? { scale: 1.15, opacity: 0.45 }
+                      : { scale: 0.45, opacity: 0.6 }
+                  }
+                  animate={
+                    isMuted
+                      ? { scale: 0.45, opacity: 0 }
+                      : { scale: 1.35, opacity: 0 }
+                  }
+                  transition={{ duration: 0.38, ease: "easeOut" }}
+                  className="pointer-events-none absolute inset-1 rounded-full border border-current"
+                />
+              )}
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={isMuted ? "muted" : "unmuted"}
-                  initial={{ y: 20, rotate: 90, opacity: 0 }}
-                  animate={{ y: 0, rotate: 0, opacity: 1 }}
-                  exit={{ y: -20, rotate: -90, opacity: 0 }}
-                  transition={{ duration: 0.3, ease: "easeInOut" }}
+                  initial={
+                    isMuted
+                      ? { y: -14, scale: 0.75, rotate: -45, opacity: 0 }
+                      : { y: 14, scale: 0.75, rotate: 45, opacity: 0 }
+                  }
+                  animate={{ y: 0, scale: 1, rotate: 0, opacity: 1 }}
+                  exit={
+                    isMuted
+                      ? { y: 14, scale: 0.75, rotate: 45, opacity: 0 }
+                      : { y: -14, scale: 0.75, rotate: -45, opacity: 0 }
+                  }
+                  transition={{ type: "spring", stiffness: 420, damping: 26 }}
                 >
                   {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
                 </motion.div>
               </AnimatePresence>
-            </button>
+            </motion.button>
             <ThemeToggle />
             <Button 
               variant="outline" 
               size="sm" 
               asChild 
-              className="rounded-full hover:border-primary/50 transition-colors"
+              className="rounded-full font-medium hover:border-primary/50 transition-colors"
               onClick={(e) => handleLinkClick(e, "contact")}
             >
               <a href="/#contact">Hire me</a>
@@ -207,23 +245,54 @@ export function Navbar() {
 
         {/* Mobile Toggle */}
         <div className="flex items-center gap-3 md:hidden relative z-[1000]">
-          <button
-            onClick={toggleMute}
-            className="p-2 rounded-full hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground w-10 h-10 flex items-center justify-center relative overflow-hidden shrink-0"
+          <motion.button
+            type="button"
+            onClick={handleAudioToggle}
+            whileTap={{ scale: 0.88 }}
+            transition={{ type: "spring", stiffness: 450, damping: 24 }}
+            className="p-2 rounded-full hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground w-10 h-10 flex items-center justify-center relative overflow-hidden shrink-0 cursor-pointer"
             aria-label={isMuted ? "Unmute" : "Mute"}
+            role="switch"
+            aria-checked={!isMuted}
           >
+            {audioPulseKey > 0 && (
+              <motion.span
+                key={`mobile-audio-ring-${audioPulseKey}`}
+                aria-hidden="true"
+                initial={
+                  isMuted
+                    ? { scale: 1.15, opacity: 0.45 }
+                    : { scale: 0.45, opacity: 0.6 }
+                }
+                animate={
+                  isMuted
+                    ? { scale: 0.45, opacity: 0 }
+                    : { scale: 1.35, opacity: 0 }
+                }
+                transition={{ duration: 0.38, ease: "easeOut" }}
+                className="pointer-events-none absolute inset-1 rounded-full border border-current"
+              />
+            )}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={isMuted ? "muted" : "unmuted"}
-                initial={{ y: 20, rotate: 90, opacity: 0 }}
-                animate={{ y: 0, rotate: 0, opacity: 1 }}
-                exit={{ y: -20, rotate: -90, opacity: 0 }}
-                transition={{ duration: 0.3, ease: "easeInOut" }}
+                initial={
+                  isMuted
+                    ? { y: -14, scale: 0.75, rotate: -45, opacity: 0 }
+                    : { y: 14, scale: 0.75, rotate: 45, opacity: 0 }
+                }
+                animate={{ y: 0, scale: 1, rotate: 0, opacity: 1 }}
+                exit={
+                  isMuted
+                    ? { y: 14, scale: 0.75, rotate: 45, opacity: 0 }
+                    : { y: -14, scale: 0.75, rotate: -45, opacity: 0 }
+                }
+                transition={{ type: "spring", stiffness: 420, damping: 26 }}
               >
                 {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
               </motion.div>
             </AnimatePresence>
-          </button>
+          </motion.button>
           <ThemeToggle />
           <button
             className="w-11 h-11 flex items-center justify-center rounded-full bg-foreground/5 hover:bg-foreground/10 active:scale-95 transition-all text-foreground shrink-0 focus:outline-none focus:ring-2 focus:ring-primary"
@@ -270,7 +339,7 @@ export function Navbar() {
                   transition={{ delay: i * 0.05 }}
                   onClick={(e) => handleMobileLinkClick(e, link.id)}
                   className={cn(
-                    "text-3xl font-display font-bold tracking-tight transition-colors py-2 flex items-center justify-between",
+                    "text-3xl font-display font-semibold tracking-tight transition-colors py-2 flex items-center justify-between",
                     effectiveActiveSection === link.id ? "text-primary" : "text-foreground/80 hover:text-primary"
                   )}
                 >
@@ -318,7 +387,7 @@ export function Navbar() {
                 
                 <Button 
                   size="lg" 
-                  className="rounded-full px-8 shadow-lg shadow-primary/20" 
+                  className="rounded-full px-8 font-medium shadow-lg shadow-primary/20" 
                   asChild 
                   onClick={(e) => handleMobileLinkClick(e, "contact")}
                 >

@@ -1,8 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { Howl } from 'howler';
 
 import exportAsset from '@/assets/sounds/export.mp3';
-import { getStoredValue, setStoredValue } from '@/lib/storage';
+import { readStorage, writeStorage } from '@/lib/storage';
 
 interface SoundContextType {
   playClick: () => void;
@@ -15,49 +14,69 @@ interface SoundContextType {
 
 const SoundContext = createContext<SoundContextType | undefined>(undefined);
 
-// Base64 encoded subtle UI sounds to avoid external asset loading issues
-// Click: A soft, high-frequency "tink"
-const CLICK_SOUND = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA="; // Placeholder, will use a real short synth tick
-// Hover: A very soft, low-pass filtered "pop"
-const HOVER_SOUND = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA="; 
-
 export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isMuted, setIsMuted] = useState(() => {
     if (typeof window !== 'undefined') {
-      return getStoredValue('portfolio-muted') === 'true';
+      return readStorage('portfolio-muted') === 'true';
     }
     return false;
   });
+
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
 
   const audioContext = useRef<AudioContext | null>(null);
   const clickBuffer = useRef<AudioBuffer | null>(null);
   const hoverBuffer = useRef<AudioBuffer | null>(null);
   const exportBuffer = useRef<AudioBuffer | null>(null);
-  const exportHowl = useRef<Howl | null>(null);
+  const exportAudio = useRef<HTMLAudioElement | null>(null);
+  const disableAudio = useRef<HTMLAudioElement | null>(null);
+  const enableAudio = useRef<HTMLAudioElement | null>(null);
+  const switchOnAudio = useRef<HTMLAudioElement | null>(null);
+  const switchOffAudio = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    // Initialize AudioContext lazily
-    const initAudio = async () => {
+    // Initialize AudioContext lazily on first interaction
+    const initAudio = () => {
       if (!audioContext.current) {
-        audioContext.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+        const AudioCtx =
+          window.AudioContext ||
+          (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        audioContext.current = new AudioCtx();
       }
 
-      // Preload/Decode sounds
+      // Preload/Decode synth buffers
       clickBuffer.current = createSynthBuffer(audioContext.current, 800, 0.1);
       hoverBuffer.current = createSynthBuffer(audioContext.current, 400, 0.05);
       exportBuffer.current = createExportBuffer(audioContext.current);
-      
-      // Initialize export sound with Howler for consistency if it's a longer file
-      // Actually, since this is a provider, we can just use the playSound with a buffer or Howl.
-      // Let's use the synth as fallback but try to load the mp3.
     };
 
-    // Load export sound
-    exportHowl.current = new Howl({
-      src: [exportAsset],
-      volume: 0.3,
-      preload: true
-    });
+    // Lightweight native HTMLAudioElements for export, disable/enable, and light/dark switch cues
+    const audio = new Audio(exportAsset);
+    audio.volume = 0.3;
+    audio.preload = 'auto';
+    exportAudio.current = audio;
+
+    const disableCue = new Audio('/assets/aistudio/disable-sound_957d3135.mp3');
+    disableCue.volume = 0.55;
+    disableCue.preload = 'auto';
+    disableAudio.current = disableCue;
+
+    const enableCue = new Audio('/assets/aistudio/enable-sound_8048dea4.mp3');
+    enableCue.volume = 0.55;
+    enableCue.preload = 'auto';
+    enableAudio.current = enableCue;
+
+    const switchOnCue = new Audio('/assets/aistudio/switch-on_9855631d.mp3');
+    switchOnCue.volume = 0.55;
+    switchOnCue.preload = 'auto';
+    switchOnAudio.current = switchOnCue;
+
+    const switchOffCue = new Audio('/assets/aistudio/switch-off_5deacab0.mp3');
+    switchOffCue.volume = 0.55;
+    switchOffCue.preload = 'auto';
+    switchOffAudio.current = switchOffCue;
 
     const handleFirstInteraction = () => {
       initAudio();
@@ -65,7 +84,20 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
 
     window.addEventListener('click', handleFirstInteraction);
-    return () => window.removeEventListener('click', handleFirstInteraction);
+    return () => {
+      window.removeEventListener('click', handleFirstInteraction);
+      for (const ref of [exportAudio, disableAudio, enableAudio, switchOnAudio, switchOffAudio]) {
+        if (ref.current) {
+          ref.current.pause();
+          ref.current.src = '';
+          ref.current = null;
+        }
+      }
+      if (audioContext.current) {
+        void audioContext.current.close().catch(() => {});
+        audioContext.current = null;
+      }
+    };
   }, []);
 
   const createSynthBuffer = (ctx: AudioContext, freq: number, duration: number) => {
@@ -101,92 +133,101 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const playSound = (buffer: AudioBuffer | null, volume = 0.5) => {
-    if (isMuted || !audioContext.current || !buffer) return;
+    const ctx = audioContext.current;
+    if (isMuted || !ctx || ctx.state === 'closed' || !buffer) return;
 
-    if (audioContext.current.state === 'suspended') {
-      audioContext.current.resume();
+    try {
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
+
+      const source = ctx.createBufferSource();
+      const gainNode = ctx.createGain();
+
+      source.buffer = buffer;
+      gainNode.gain.value = volume;
+
+      source.connect(gainNode);
+      gainNode.connect(ctx.destination);
+
+      source.start();
+    } catch {
+      // Ignore Web Audio autoplay/state errors so UI interactions never break
     }
-
-    const source = audioContext.current.createBufferSource();
-    const gainNode = audioContext.current.createGain();
-    
-    source.buffer = buffer;
-    gainNode.gain.value = volume;
-    
-    source.connect(gainNode);
-    gainNode.connect(audioContext.current.destination);
-    
-    source.start();
   };
 
   const playClick = useCallback(() => playSound(clickBuffer.current, 0.15), [isMuted]);
   const playHover = useCallback(() => playSound(hoverBuffer.current, 0.05), [isMuted]);
   const playExport = useCallback(() => {
     if (isMuted) return;
-    if (exportHowl.current?.state() === 'loaded') {
-      exportHowl.current.play();
-    } else {
-      playSound(exportBuffer.current, 0.3);
+    const audio = exportAudio.current;
+    if (audio) {
+      try {
+        audio.currentTime = 0;
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            playSound(exportBuffer.current, 0.3);
+          });
+        }
+        return;
+      } catch {
+        // Fallback to synth buffer below
+      }
     }
+    playSound(exportBuffer.current, 0.3);
   }, [isMuted]);
 
   const playThemeSound = useCallback((targetTheme: "light" | "dark") => {
-    if (isMuted || !audioContext.current) return;
+    if (isMutedRef.current) return;
 
-    try {
-      const ctx = audioContext.current;
-      if (ctx.state === 'suspended') ctx.resume();
+    const activeCue = targetTheme === "light" ? switchOnAudio.current : switchOffAudio.current;
+    const otherCue = targetTheme === "light" ? switchOffAudio.current : switchOnAudio.current;
 
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = "sine";
-      
-      // Brighter (higher) for light mode, deeper (lower) for dark mode
-      const startFreq = targetTheme === "light" ? 1200 : 800;
-      const endFreq = targetTheme === "light" ? 400 : 200;
-
-      osc.frequency.setValueAtTime(startFreq, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + 0.1);
-
-      gain.gain.setValueAtTime(0.05, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start();
-      osc.stop(ctx.currentTime + 0.1);
-    } catch (e) {
-      console.error("Audio error:", e);
+    if (otherCue) {
+      otherCue.pause();
+      otherCue.currentTime = 0;
     }
-  }, [isMuted]);
+
+    if (activeCue) {
+      try {
+        activeCue.currentTime = 0;
+        const playPromise = activeCue.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
+      } catch {
+        // Ignore audio playback errors
+      }
+    }
+  }, []);
 
   const toggleMute = useCallback(() => {
-    setIsMuted(prev => {
-      const newState = !prev;
-      setStoredValue('portfolio-muted', String(newState));
-      
-      // If we just unmuted, play a confirmation sound (using the theme-like ramp for "sync")
-      if (!newState && audioContext.current) {
-        // Play a "power up" sound when unmuting
-        const ctx = audioContext.current;
-        if (ctx.state === 'suspended') ctx.resume();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(200, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.15);
-        gain.gain.setValueAtTime(0.05, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.15);
+    const nextMuted = !isMutedRef.current;
+    isMutedRef.current = nextMuted;
+    setIsMuted(nextMuted);
+
+    writeStorage('portfolio-muted', String(nextMuted));
+
+    const activeCue = nextMuted ? disableAudio.current : enableAudio.current;
+    const otherCue = nextMuted ? enableAudio.current : disableAudio.current;
+
+    if (otherCue) {
+      otherCue.pause();
+      otherCue.currentTime = 0;
+    }
+
+    if (activeCue) {
+      try {
+        activeCue.currentTime = 0;
+        const playPromise = activeCue.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
+      } catch {
+        // Ignore audio playback errors
       }
-      
-      return newState;
-    });
+    }
   }, []);
 
   const value = useMemo(() => ({

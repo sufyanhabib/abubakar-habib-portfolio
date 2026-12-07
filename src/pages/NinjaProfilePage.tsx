@@ -1,11 +1,11 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { motion, useScroll, useTransform, useSpring, useMotionValue } from 'motion/react';
+import React, { useRef, useState } from 'react';
+import { motion, useScroll, useSpring } from 'motion/react';
 import { NinjaProfileCard } from '@/components/ninja-card/NinjaProfileCard';
-import { ChevronLeft, Share2, Award, Zap, Shield, Target, Scroll as ScrollIcon, Terminal, Activity, FileText, ChevronRight } from 'lucide-react';
+import { ChevronLeft, Share2, Check, Award, Zap, Shield, Target, Scroll as ScrollIcon, Terminal, Activity, FileText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSound } from '@/components/SoundProvider';
 import { Volume2, VolumeX } from 'lucide-react';
-import { DOSSIER_ASSETS, STORY_SECTIONS, MANGA_CALLOUTS } from '@/constants/dossierData';
+import { DOSSIER_ASSETS, STORY_SECTIONS } from '@/constants/dossierData';
 import { cn } from '@/lib/utils';
 import { SHINOBI_IMAGES } from '@/constants/assetRegistry';
 import { ShinobiBackToTop } from '@/components/ShinobiBackToTop';
@@ -14,6 +14,7 @@ import { ShinobiKunaiCursor } from '@/components/ShinobiKunaiCursor';
 export const NinjaProfilePage: React.FC = () => {
   const { isMuted, toggleMute, playExport } = useSound();
   const containerRef = useRef<HTMLDivElement>(null);
+  const shareTimerRef = useRef<number | null>(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end end"]
@@ -21,20 +22,8 @@ export const NinjaProfilePage: React.FC = () => {
 
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 100, damping: 30 });
 
-  // Mouse Parallax for Hero
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const springX = useSpring(mouseX, { stiffness: 50, damping: 20 });
-  const springY = useSpring(mouseY, { stiffness: 50, damping: 20 });
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    const { clientX, clientY } = e;
-    const { innerWidth, innerHeight } = window;
-    mouseX.set((clientX / innerWidth - 0.5) * 50);
-    mouseY.set((clientY / innerHeight - 0.5) * 50);
-  };
-
   const [isExporting, setIsExporting] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
 
   const handleExport = () => {
     setIsExporting(true);
@@ -46,6 +35,40 @@ export const NinjaProfilePage: React.FC = () => {
     }, 1500);
   };
 
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    const shareData = {
+      title: 'Abubakar Habib — Shinobi Dossier',
+      text: 'Explore the interactive technical dossier of Abubakar Habib.',
+      url: shareUrl,
+    };
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
+      shareTimerRef.current = window.setTimeout(() => {
+        setShareCopied(false);
+        shareTimerRef.current = null;
+      }, 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
   const scrollToDossier = () => {
     document.getElementById('dossier-section')?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -53,18 +76,23 @@ export const NinjaProfilePage: React.FC = () => {
   return (
     <div 
       ref={containerRef} 
-      onMouseMove={handleMouseMove}
       className="shinobi-dossier-page relative min-h-screen bg-[#020617] text-slate-100 selection:bg-[#00FF9F]/30 selection:text-[#00FF9F] overflow-x-hidden"
     >
       {/* Interactive Custom Shinobi Kunai Cursor with Calibrated Tip Hotspot */}
-      <ShinobiKunaiCursor assetUrl="/Kunai.png" />
+      <ShinobiKunaiCursor assetUrl="/kunai.png" />
 
       {/* Cinematic Background Scanlines */}
       <div className="fixed inset-0 pointer-events-none z-50 opacity-[0.03] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]" />
       
-      {/* Ambient Glows */}
-      <div className="fixed top-0 left-0 w-full h-[500px] bg-[#00FF9F]/5 blur-[150px] -translate-y-1/2 pointer-events-none" />
-      <div className="fixed bottom-0 right-0 w-full h-[500px] bg-[#00C2FF]/5 blur-[150px] translate-y-1/2 pointer-events-none" />
+      {/* Lightweight Radial-Gradient Ambient Glows (zero mobile GPU blur lag) */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none overflow-hidden"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse 80% 45% at 50% 0%, rgba(0, 255, 159, 0.08), transparent 70%), radial-gradient(ellipse 80% 45% at 50% 100%, rgba(0, 194, 255, 0.08), transparent 70%)",
+        }}
+      />
 
       {/* Global Ambient Accents */}
       <div className="fixed inset-0 pointer-events-none z-[5] opacity-[0.03] bg-[radial-gradient(#00FF9F_1px,transparent_1px)] bg-[size:32px_32px]" />
@@ -91,14 +119,31 @@ export const NinjaProfilePage: React.FC = () => {
 
           <div className="flex items-center gap-3">
             <button 
+              type="button"
               onClick={toggleMute}
-              className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all text-white/40 hover:text-[#00FF9F]"
+              className="cursor-pointer p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all text-white/40 hover:text-[#00FF9F]"
               title={isMuted ? "Unmute" : "Mute"}
+              aria-label={isMuted ? "Unmute audio" : "Mute audio"}
             >
               {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
-            <button className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all">
-              <Share2 className="w-4 h-4 text-white/40" />
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label={shareCopied ? "Dossier link copied" : "Share dossier"}
+              title={shareCopied ? "Copied!" : "Share dossier"}
+              className="cursor-pointer inline-flex items-center gap-1.5 p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all text-white/40 hover:text-[#00FF9F]"
+            >
+              {shareCopied ? (
+                <>
+                  <Check className="w-4 h-4 text-[#00FF9F]" />
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#00FF9F] pr-1">
+                    Copied!
+                  </span>
+                </>
+              ) : (
+                <Share2 className="w-4 h-4" />
+              )}
             </button>
             <div className="h-8 w-px bg-white/10 mx-2" />
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#00FF9F]/10 border border-[#00FF9F]/20">
@@ -357,10 +402,6 @@ export const NinjaProfilePage: React.FC = () => {
                   </div>
                   <h4 className="text-2xl font-display font-bold text-white uppercase leading-tight group-hover:text-[#00FF9F] transition-colors">{directive.title}</h4>
                   <p className="text-xs text-white/40 font-mono leading-relaxed flex-1">{directive.desc}</p>
-                  <button className="flex items-center gap-2 text-[#00FF9F] text-[9px] font-mono uppercase tracking-[0.3em] pt-4 group-hover:translate-x-2 transition-transform italic">
-                    [ Read_Scroll ]
-                    <ChevronRight className="w-3 h-3" />
-                  </button>
                 </div>
                 {/* Decorative Pattern */}
                 <div className="absolute bottom-0 right-0 w-32 h-32 bg-[radial-gradient(#00FF9F_1px,transparent_1px)] bg-[size:10px_10px] opacity-10" />
@@ -559,7 +600,12 @@ export const NinjaProfilePage: React.FC = () => {
                 className="group relative"
               >
                 <div className="aspect-[3/4] rounded-xl overflow-hidden grayscale hover:grayscale-0 border-2 border-white/5 group-hover:border-[#00FF9F] transition-all duration-500 shadow-2xl relative">
-                  <img src={url} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt={name} />
+                  <img
+                    src={url}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                    alt={name}
+                  />
                   
                   {/* Squad ID Overlay */}
                   <div className="absolute top-2 left-2 px-1.5 py-0.5 bg-black/80 backdrop-blur-md rounded border border-white/10 text-[7px] font-mono text-white/50 group-hover:text-[#00FF9F] transition-colors">

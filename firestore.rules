@@ -15,6 +15,13 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    // Deterministic composite IDs combine two individually valid IDs.
+    // Each component is at most 128 chars, plus the two-character separator.
+    function isValidCompositeId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 258 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -91,35 +98,6 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
-    function isValidArticleLike(data) {
-      return data.keys().hasAll(['articleId', 'userId', 'createdAt']) &&
-        data.keys().hasOnly(['articleId', 'userId', 'createdAt']) &&
-        isValidId(data.articleId) &&
-        isValidId(data.userId) &&
-        data.createdAt is timestamp;
-    }
-
-    function isValidUserBookmark(data) {
-      return data.keys().hasAll(['userId', 'articleId', 'createdAt']) &&
-        data.keys().hasOnly(['userId', 'articleId', 'createdAt']) &&
-        isValidId(data.userId) &&
-        isValidId(data.articleId) &&
-        data.createdAt is timestamp;
-    }
-
-    function isValidArticleComment(data) {
-      return data.keys().hasAll(['articleId', 'authorUid', 'authorName', 'content', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['articleId', 'authorUid', 'authorName', 'authorPhotoURL', 'isAuthorAdmin', 'content', 'createdAt', 'updatedAt']) &&
-        isValidId(data.articleId) &&
-        isValidId(data.authorUid) &&
-        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
-        (!('authorPhotoURL' in data) || (data.authorPhotoURL is string && data.authorPhotoURL.size() <= 500)) &&
-        (!('isAuthorAdmin' in data) || data.isAuthorAdmin is bool) &&
-        data.content is string && data.content.size() >= 2 && data.content.size() <= 1000 &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
-    }
-
     function isValidProject(data) {
       return data.keys().hasAll(['title', 'slug', 'description', 'techStack', 'featured', 'status', 'order', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['title', 'slug', 'description', 'techStack', 'liveUrl', 'githubUrl', 'featured', 'status', 'order', 'createdAt', 'updatedAt']) &&
@@ -151,6 +129,81 @@ service cloud.firestore {
         data.status is string && data.status in ['published', 'draft'] &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidArticleLike(data, articleId, userId) {
+      return data.keys().hasAll(['articleId', 'userId', 'createdAt']) &&
+        data.keys().hasOnly(['articleId', 'userId', 'createdAt']) &&
+        isValidId(articleId) &&
+        isValidId(userId) &&
+        data.articleId == articleId &&
+        data.userId == userId &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function isValidUserBookmark(data, articleId, userId) {
+      return data.keys().hasAll(['articleId', 'userId', 'createdAt']) &&
+        data.keys().hasOnly(['articleId', 'userId', 'createdAt']) &&
+        isValidId(articleId) &&
+        isValidId(userId) &&
+        data.articleId == articleId &&
+        data.userId == userId &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function isValidArticleComment(data) {
+      return data.keys().hasAll(['articleId', 'authorUid', 'authorName', 'content', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['articleId', 'authorUid', 'authorName', 'authorPhotoURL', 'content', 'createdAt', 'updatedAt']) &&
+        isValidId(data.articleId) &&
+        isValidId(data.authorUid) &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 100 &&
+        (!('authorPhotoURL' in data) || (data.authorPhotoURL is string && data.authorPhotoURL.size() <= 500)) &&
+        data.content is string &&
+        data.content.size() >= 2 &&
+        data.content.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function hasLikeAfter(articleId) {
+      return isVerifiedUser() &&
+        existsAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
+        getAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)).data.articleId == articleId &&
+        getAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)).data.userId == request.auth.uid;
+    }
+
+    function hasLikeBefore(articleId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
+        get(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)).data.articleId == articleId &&
+        get(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)).data.userId == request.auth.uid;
+    }
+
+    function hasStatsIncrementAfterLike(articleId) {
+      return existsAfter(/databases/$(database)/documents/articleStats/$(articleId)) &&
+        (
+          (!exists(/databases/$(database)/documents/articleStats/$(articleId)) &&
+            getAfter(/databases/$(database)/documents/articleStats/$(articleId)).data.views == 0 &&
+            getAfter(/databases/$(database)/documents/articleStats/$(articleId)).data.likesCount == 1) ||
+          (exists(/databases/$(database)/documents/articleStats/$(articleId)) &&
+            getAfter(/databases/$(database)/documents/articleStats/$(articleId)).data.views ==
+              get(/databases/$(database)/documents/articleStats/$(articleId)).data.views &&
+            getAfter(/databases/$(database)/documents/articleStats/$(articleId)).data.likesCount ==
+              get(/databases/$(database)/documents/articleStats/$(articleId)).data.likesCount + 1)
+        );
+    }
+
+    function hasStatsDecrementAfterUnlike(articleId) {
+      return exists(/databases/$(database)/documents/articleStats/$(articleId)) &&
+        existsAfter(/databases/$(database)/documents/articleStats/$(articleId)) &&
+        getAfter(/databases/$(database)/documents/articleStats/$(articleId)).data.views ==
+          get(/databases/$(database)/documents/articleStats/$(articleId)).data.views &&
+        getAfter(/databases/$(database)/documents/articleStats/$(articleId)).data.likesCount ==
+          get(/databases/$(database)/documents/articleStats/$(articleId)).data.likesCount - 1;
     }
 
     // =========================================================================
@@ -189,7 +242,7 @@ service cloud.firestore {
       // Single-doc read: admin only
       allow get: if isVerifiedUser() && isValidId(messageId) && isAdmin();
 
-      // Secure List Queries: only administrators may read the private contact inbox.
+      // Bootstrap and registry administrators may list the private inbox.
       allow list: if isAdmin();
 
       // Public create: no login required; strict schema, bounds, status='new', and server timestamps
@@ -233,7 +286,8 @@ service cloud.firestore {
       allow get: if isValidId(articleId);
       allow list: if true;
 
-      // Public view bootstrap (views == 1, likesCount == 0) OR public zero-login first-like bootstrap (views == 0, likesCount == 1, optional uniqueLikers == 1)
+      // Public view bootstrap is allowed. Likes require a verified user and a matching
+      // articleLikes document written or deleted in the same atomic transaction.
       allow create: if isValidId(articleId) &&
         isValidArticleStats(incoming()) &&
         incoming().articleId == articleId &&
@@ -242,42 +296,34 @@ service cloud.firestore {
           (incoming().views == 1 &&
             incoming().likesCount == 0 &&
             (!('uniqueLikers' in incoming()) || incoming().uniqueLikers == 0)) ||
-          (incoming().views == 0 &&
+          (isVerifiedUser() &&
+            incoming().views == 0 &&
             incoming().likesCount == 1 &&
-            (!('uniqueLikers' in incoming()) || incoming().uniqueLikers == 1))
+            (!('uniqueLikers' in incoming()) || incoming().uniqueLikers == 0) &&
+            hasLikeAfter(articleId))
         );
 
-      // Action-Based Update Pattern with strict +1 public counter guards
       allow update: if isValidId(articleId) &&
         isValidArticleStats(incoming()) &&
         incoming().articleId == existing().articleId &&
         incoming().updatedAt == request.time &&
         (
-          // Action 1: Public view increment (+1 only, likesCount & uniqueLikers unchanged)
           (incoming().diff(existing()).affectedKeys().hasOnly(['views', 'updatedAt']) &&
             incoming().views == existing().views + 1 &&
             incoming().likesCount == existing().likesCount) ||
-          // Action 2a: Public zero-login like increment (+1 on likesCount only, views & uniqueLikers unchanged)
           (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
-            incoming().likesCount == existing().likesCount + 1 &&
-            incoming().views == existing().views) ||
-          // Action 2b: Public zero-login first-like increment (+1 on likesCount and +1 on uniqueLikers, views unchanged)
-          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'uniqueLikers', 'updatedAt']) &&
+            isVerifiedUser() &&
             incoming().likesCount == existing().likesCount + 1 &&
             incoming().views == existing().views &&
-            'uniqueLikers' in incoming() &&
-            (!('uniqueLikers' in existing())
-              ? incoming().uniqueLikers == 1
-              : incoming().uniqueLikers == existing().uniqueLikers + 1)) ||
-          // Action 3: Verified user unlike (-1, atomic with deleting /articleLikes/{articleId}__{uid})
-          (isVerifiedUser() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            !exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
+            hasLikeAfter(articleId)) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            isVerifiedUser() &&
             existing().likesCount > 0 &&
             incoming().likesCount == existing().likesCount - 1 &&
             incoming().views == existing().views &&
-            exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
+            hasLikeBefore(articleId) &&
             !existsAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid))) ||
-          // Tier 1 (Admin): Counter repair override
           (isAdmin() &&
             incoming().diff(existing()).affectedKeys().hasOnly(['views', 'likesCount', 'uniqueLikers', 'updatedAt']))
         );
@@ -286,87 +332,63 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // Collection: /articleLikes/{likeId} (Deterministic ${articleId}__${uid})
+    // Collection: /articleLikes/{likeId} (Verified per-user likes)
     // =========================================================================
     match /articleLikes/{likeId} {
-      // Verified owner get (safe when probing non-existent deterministic doc) or admin
-      allow get: if isVerifiedUser() &&
-        isValidId(likeId) &&
-        (
-          (resource == null && likeId.split('__').size() == 2 && likeId.split('__')[1] == request.auth.uid) ||
-          (resource != null && existing().userId == request.auth.uid) ||
-          isAdmin()
-        );
+      allow get: if isVerifiedUser() && isValidCompositeId(likeId) &&
+        (resource == null || existing().userId == request.auth.uid);
+      allow list: if false;
 
-      // Secure List Queries: verified user may only list their own likes
-      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
-
-      // One like per user enforced by deterministic ID + atomic stats sync
       allow create: if isVerifiedUser() &&
-        isValidId(likeId) &&
-        isValidArticleLike(incoming()) &&
-        incoming().userId == request.auth.uid &&
-        likeId == (incoming().articleId + '__' + request.auth.uid) &&
-        incoming().createdAt == request.time &&
-        existsAfter(/databases/$(database)/documents/articleStats/$(incoming().articleId));
+        isValidCompositeId(likeId) &&
+        isValidArticleLike(incoming(), incoming().articleId, request.auth.uid) &&
+        likeId == incoming().articleId + '__' + request.auth.uid &&
+        !exists(/databases/$(database)/documents/articleLikes/$(likeId)) &&
+        hasStatsIncrementAfterLike(incoming().articleId);
 
       allow update: if false;
 
       allow delete: if isVerifiedUser() &&
-        isValidId(likeId) &&
+        isValidCompositeId(likeId) &&
         existing().userId == request.auth.uid &&
-        likeId == (existing().articleId + '__' + request.auth.uid);
+        likeId == existing().articleId + '__' + request.auth.uid &&
+        hasStatsDecrementAfterUnlike(existing().articleId);
     }
 
     // =========================================================================
-    // Collection: /userBookmarks/{bookmarkId} (Private ${uid}__${articleId})
+    // Collection: /userBookmarks/{bookmarkId} (Private per-user bookmarks)
     // =========================================================================
     match /userBookmarks/{bookmarkId} {
-      // Strictly private: owner only (safe when probing non-existent deterministic doc)
-      allow get: if isVerifiedUser() &&
-        isValidId(bookmarkId) &&
-        (
-          (resource == null && bookmarkId.split('__').size() == 2 && bookmarkId.split('__')[0] == request.auth.uid) ||
-          (resource != null && existing().userId == request.auth.uid)
-        );
-
-      // Secure List Queries: strictly restricted to owner's own bookmarks
+      allow get: if isVerifiedUser() && isValidCompositeId(bookmarkId) &&
+        (resource == null || existing().userId == request.auth.uid);
       allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
 
       allow create: if isVerifiedUser() &&
-        isValidId(bookmarkId) &&
-        isValidUserBookmark(incoming()) &&
-        incoming().userId == request.auth.uid &&
-        bookmarkId == (request.auth.uid + '__' + incoming().articleId) &&
-        incoming().createdAt == request.time;
+        isValidCompositeId(bookmarkId) &&
+        isValidUserBookmark(incoming(), incoming().articleId, request.auth.uid) &&
+        bookmarkId == request.auth.uid + '__' + incoming().articleId &&
+        !exists(/databases/$(database)/documents/userBookmarks/$(bookmarkId));
 
       allow update: if false;
-
       allow delete: if isVerifiedUser() &&
-        isValidId(bookmarkId) &&
-        existing().userId == request.auth.uid &&
-        bookmarkId == (request.auth.uid + '__' + existing().articleId);
+        isValidCompositeId(bookmarkId) &&
+        existing().userId == request.auth.uid;
     }
 
     // =========================================================================
-    // Collection: /articleComments/{commentId} (Public Q&A Comments)
+    // Collection: /articleComments/{commentId} (Publicly readable, verified writes)
     // =========================================================================
     match /articleComments/{commentId} {
-      allow get: if isValidId(commentId);
-      allow list: if true;
+      allow get, list: if true;
 
-      // Denial-of-Wallet order: (1) Auth -> (2) Static Validation -> (3) Relational exists()
       allow create: if isVerifiedUser() &&
         isValidId(commentId) &&
         isValidArticleComment(incoming()) &&
         incoming().authorUid == request.auth.uid &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        (!('isAuthorAdmin' in incoming()) || incoming().isAuthorAdmin == false || isAdmin()) &&
-        exists(/databases/$(database)/documents/users/$(incoming().authorUid));
+        incoming().updatedAt == request.time;
 
       allow update: if false;
-
       allow delete: if isVerifiedUser() &&
         isValidId(commentId) &&
         (existing().authorUid == request.auth.uid || isAdmin());
@@ -379,7 +401,7 @@ service cloud.firestore {
       allow get: if isValidId(projectId) &&
         (resource == null || existing().status == 'published' || isAdmin());
 
-      // Published content is public; listing drafts requires administrator privileges.
+      // Published content is public; administrators may also list drafts.
       allow list: if resource.data.status == 'published' || isAdmin();
 
       allow create: if isVerifiedUser() &&
@@ -418,7 +440,7 @@ service cloud.firestore {
       allow get: if isValidId(articleId) &&
         (resource == null || existing().status == 'published' || isAdmin());
 
-      // Published content is public; listing drafts requires administrator privileges.
+      // Published content is public; administrators may also list drafts.
       allow list: if resource.data.status == 'published' || isAdmin();
 
       allow create: if isVerifiedUser() &&

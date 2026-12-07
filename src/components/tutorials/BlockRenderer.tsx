@@ -17,7 +17,7 @@ function renderInlineText(text: string) {
       return (
         <code
           key={index}
-          className="text-[0.875em] font-mono px-1.5 py-0.5 rounded bg-zinc-200/75 dark:bg-zinc-800/90 text-emerald-700 dark:text-emerald-300 border border-zinc-300/60 dark:border-zinc-700/60 align-baseline leading-none"
+          className="text-[0.875em] font-mono font-medium px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800/85 text-emerald-800 dark:text-emerald-300 border border-zinc-200/90 dark:border-zinc-700/75 align-baseline leading-none"
         >
           {part.slice(1, -1)}
         </code>
@@ -37,14 +37,14 @@ export function BlockRenderer({ block }: BlockRendererProps) {
       );
     case "paragraph":
       return (
-        <p className="text-[17px] sm:text-[18px] leading-[1.75] text-zinc-700 dark:text-zinc-300 mb-4 selection:bg-primary/10">
+        <p className="text-[17px] sm:text-[18px] font-normal leading-[1.68] text-zinc-700 dark:text-zinc-300 mb-4">
           {renderInlineText(block.value as string)}
         </p>
       );
     case "blockquote":
       return (
         <blockquote className="my-6 pl-4 sm:pl-6 border-l-2 border-primary/40 italic">
-          <p className="text-[17px] sm:text-[18px] text-zinc-800 dark:text-zinc-200 font-light leading-[1.75]">
+          <p className="text-[17px] sm:text-[18px] text-zinc-800 dark:text-zinc-200 font-normal leading-[1.68]">
             {renderInlineText(block.value as string)}
           </p>
           {block.author && (
@@ -76,11 +76,11 @@ export function BlockRenderer({ block }: BlockRendererProps) {
           {(block.value as string[]).map((item, iIdx) => (
             <li
               key={iIdx}
-              className="flex items-start gap-3 text-[17px] sm:text-[18px] leading-[1.75] text-zinc-700 dark:text-zinc-300"
+              className="flex items-start gap-3 text-[17px] sm:text-[18px] font-normal leading-[1.68] text-zinc-700 dark:text-zinc-300"
             >
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-primary/55 mt-[12px] shrink-0"
+                className="h-1.5 w-1.5 rounded-full bg-primary/55 mt-[11px] shrink-0"
               />
               <span className="min-w-0 flex-1">{renderInlineText(item)}</span>
             </li>
@@ -101,17 +101,17 @@ export function BlockRenderer({ block }: BlockRendererProps) {
       );
     case "table":
       return (
-        <div className="my-6 overflow-x-auto rounded-xl border border-border/40 bg-muted/5 shadow-sm">
+        <div className="my-6 overflow-x-auto rounded-xl border border-zinc-200/90 dark:border-zinc-800/90 bg-zinc-50/70 dark:bg-zinc-900/40 shadow-xs">
           <table className="w-full text-left border-collapse min-w-[480px]">
-            <tbody className="divide-y divide-border/30">
+            <tbody className="divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
               {(block.value as string[][]).map((row, rIdx) => (
-                <tr key={rIdx} className="hover:bg-muted/10 transition-colors">
+                <tr key={rIdx} className="hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40 transition-colors">
                   {row.map((cell, cIdx) => (
                     <td
                       key={cIdx}
-                      className={`p-3.5 sm:p-4 text-[14px] sm:text-[15px] leading-relaxed ${
+                      className={`p-3.5 sm:p-4 text-[14px] sm:text-[15px] leading-[1.58] ${
                         cIdx === 0
-                          ? 'font-mono text-primary/80 font-semibold w-1/3'
+                          ? 'font-mono text-zinc-900 dark:text-zinc-100 font-medium w-1/3'
                           : 'text-zinc-700 dark:text-zinc-300'
                       }`}
                     >
@@ -133,10 +133,10 @@ export function BlockRenderer({ block }: BlockRendererProps) {
       };
       const Icon = icons[block.variant || "info"];
       const colors = {
-        info: "bg-blue-500/5 border-blue-500/20 text-blue-500",
-        warning: "bg-amber-500/5 border-amber-500/20 text-amber-500",
-        error: "bg-red-500/5 border-red-500/20 text-red-500",
-        success: "bg-emerald-500/5 border-emerald-500/20 text-emerald-500"
+        info: "bg-blue-50/90 dark:bg-blue-500/10 border-blue-200/90 dark:border-blue-500/25 text-blue-700 dark:text-blue-400",
+        warning: "bg-amber-50/90 dark:bg-amber-500/10 border-amber-200/90 dark:border-amber-500/25 text-amber-700 dark:text-amber-400",
+        error: "bg-red-50/90 dark:bg-red-500/10 border-red-200/90 dark:border-red-500/25 text-red-700 dark:text-red-400",
+        success: "bg-emerald-50/90 dark:bg-emerald-500/10 border-emerald-200/90 dark:border-emerald-500/25 text-emerald-700 dark:text-emerald-400"
       };
 
       return (
@@ -144,7 +144,7 @@ export function BlockRenderer({ block }: BlockRendererProps) {
           className={`my-5 p-4 sm:p-5 rounded-2xl border flex items-start gap-3.5 ${colors[block.variant || "info"]}`}
         >
           <Icon className="w-5 h-5 shrink-0 mt-1" aria-hidden="true" />
-          <div className="text-[16px] sm:text-[17px] leading-[1.7] text-zinc-800 dark:text-zinc-200 min-w-0 flex-1">
+          <div className="text-[16px] sm:text-[17px] font-normal leading-[1.65] text-zinc-800 dark:text-zinc-200 min-w-0 flex-1">
             {renderInlineText(block.value as string)}
           </div>
         </div>

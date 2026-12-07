@@ -111,7 +111,7 @@ export function TutorialModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[9999] bg-white dark:bg-[#0a0a0a] text-foreground overflow-y-auto overflow-x-hidden isolate scroll-smooth selection:bg-primary/20 selection:text-primary"
+          className="fixed inset-0 z-[9999] bg-white dark:bg-[#0a0a0a] text-foreground overflow-y-auto overflow-x-hidden isolate scroll-smooth"
         >
           {/* Sticky Top Navigation Bar */}
           <header className="sticky top-0 z-30 h-auto min-h-[4.25rem] py-3 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between px-4 sm:px-6 md:px-10 gap-3">
@@ -123,7 +123,7 @@ export function TutorialModal({
                 onClick={onClose}
               >
                 <ArrowLeft className="w-4 h-4 mr-2 group-hover/back:-translate-x-1 transition-transform" />
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] whitespace-nowrap">
+                <span className="text-[10px] font-medium uppercase tracking-[0.2em] whitespace-nowrap">
                   Exit
                 </span>
               </Button>
@@ -132,7 +132,7 @@ export function TutorialModal({
                 <button
                   type="button"
                   onClick={() => language !== "hinglish" && onLanguageToggle()}
-                  className={`cursor-pointer px-3 py-1.5 rounded-xl text-[9px] font-bold uppercase tracking-widest transition-all duration-300 ${
+                  className={`cursor-pointer px-3 py-1.5 rounded-xl text-[9px] font-medium uppercase tracking-widest transition-all duration-300 ${
                     language === "hinglish"
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                       : "text-muted-foreground hover:text-foreground"
@@ -143,7 +143,7 @@ export function TutorialModal({
                 <button
                   type="button"
                   onClick={() => language !== "english" && onLanguageToggle()}
-                  className={`cursor-pointer px-3 py-1.5 rounded-xl text-[9px] font-bold uppercase tracking-widest transition-all duration-300 ${
+                  className={`cursor-pointer px-3 py-1.5 rounded-xl text-[9px] font-medium uppercase tracking-widest transition-all duration-300 ${
                     language === "english"
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                       : "text-muted-foreground hover:text-foreground"
@@ -166,7 +166,7 @@ export function TutorialModal({
 
             <div className="hidden lg:flex flex-1 items-center gap-4 px-4 overflow-hidden min-w-0">
               <div className="h-4 w-[1px] bg-border/50 shrink-0" />
-              <span className="text-[10px] font-mono font-bold uppercase tracking-[0.28em] text-primary/70 shrink-0">
+              <span className="text-[10px] font-mono font-medium uppercase tracking-[0.28em] text-primary/70 shrink-0">
                 {article.meta.category}
               </span>
               <div className="h-1 w-1 rounded-full bg-border shrink-0" />
@@ -185,7 +185,7 @@ export function TutorialModal({
                 <button
                   type="button"
                   onClick={() => language !== "hinglish" && onLanguageToggle()}
-                  className={`cursor-pointer px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${
+                  className={`cursor-pointer px-4 py-1.5 rounded-xl text-[10px] font-medium uppercase tracking-widest transition-all duration-300 ${
                     language === "hinglish"
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                       : "text-muted-foreground hover:text-foreground"
@@ -196,7 +196,7 @@ export function TutorialModal({
                 <button
                   type="button"
                   onClick={() => language !== "english" && onLanguageToggle()}
-                  className={`cursor-pointer px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${
+                  className={`cursor-pointer px-4 py-1.5 rounded-xl text-[10px] font-medium uppercase tracking-widest transition-all duration-300 ${
                     language === "english"
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                       : "text-muted-foreground hover:text-foreground"
@@ -248,12 +248,12 @@ export function TutorialModal({
                   </span>
                 </div>
 
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold tracking-tight leading-tight break-words max-w-3xl text-zinc-900 dark:text-white mb-4">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-semibold tracking-tight leading-tight break-words max-w-3xl text-zinc-900 dark:text-white mb-4">
                   {article.title[language]}
                 </h1>
 
                 {article.excerpt?.[language] && (
-                  <p className="text-[17px] sm:text-[18px] text-zinc-600 dark:text-zinc-300 leading-[1.75] max-w-2xl">
+                  <p className="text-[17px] sm:text-[18px] font-normal text-zinc-600 dark:text-zinc-300 leading-[1.68] max-w-2xl">
                     {article.excerpt[language]}
                   </p>
                 )}
@@ -271,7 +271,7 @@ export function TutorialModal({
                     language={language}
                   />
                 ) : article.rawContent ? (
-                  <div className="max-w-none whitespace-pre-wrap text-[17px] sm:text-[18px] leading-[1.75] text-zinc-700 dark:text-zinc-300 [&_code]:text-[0.875em] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-zinc-200/75 dark:[&_code]:bg-zinc-800/90 [&_code]:font-mono">
+                  <div className="max-w-none whitespace-pre-wrap text-[17px] sm:text-[18px] font-normal leading-[1.68] text-zinc-700 dark:text-zinc-300 [&_code]:text-[0.875em] [&_code]:font-medium [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-zinc-100 dark:[&_code]:bg-zinc-800/85 [&_code]:text-emerald-800 dark:[&_code]:text-emerald-300 [&_code]:border [&_code]:border-zinc-200/90 dark:[&_code]:border-zinc-700/75 [&_code]:font-mono">
                     {article.rawContent}
                   </div>
                 ) : null}
@@ -337,16 +337,16 @@ export function TutorialModal({
                   </div>
 
                   <div className="relative z-10 max-w-2xl">
-                    <h3 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-4">
+                    <h3 className="text-2xl sm:text-3xl font-display font-semibold text-foreground mb-4">
                       Master the Craft
                     </h3>
-                    <p className="text-muted-foreground text-base sm:text-lg font-light mb-8 leading-relaxed">
+                    <p className="text-muted-foreground text-base sm:text-lg font-normal mb-8 leading-[1.62]">
                       Deep dives into systems engineering, frontend architecture, and AI integration.
                       No fluff, just pure technical insights.
                     </p>
                     <Button
                       variant="default"
-                      className="cursor-pointer rounded-2xl px-8 h-12 bg-foreground text-background hover:bg-primary hover:text-primary-foreground transition-all duration-500 text-xs font-bold uppercase tracking-widest shadow-lg shadow-foreground/10"
+                      className="cursor-pointer rounded-2xl px-8 h-12 bg-foreground text-background hover:bg-primary hover:text-primary-foreground transition-all duration-500 text-xs font-medium uppercase tracking-widest shadow-lg shadow-foreground/10"
                       onClick={onClose}
                     >
                       Browse All Tutorials{" "}

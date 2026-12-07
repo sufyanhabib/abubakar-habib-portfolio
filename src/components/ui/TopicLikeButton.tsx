@@ -9,6 +9,7 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { BLUEPRINT_LIMITS, db } from "@/firebase";
+import { useSound } from "@/components/SoundProvider";
 import { cn } from "@/lib/utils";
 
 export interface TopicLikeButtonProps {
@@ -203,6 +204,7 @@ export function TopicLikeButton({
 }: TopicLikeButtonProps) {
   const uid = useId().replace(/:/g, "");
   const shouldReduceMotion = useReducedMotion();
+  const { isMuted } = useSound();
   const storageKey = `habibstack_likes_${slug}`;
   const theme = resolveTopicTheme(category);
 
@@ -346,7 +348,9 @@ export function TopicLikeButton({
       setUniqueLikers((prev) => prev + 1);
     }
     setBurstId((prev) => prev + 1);
-    playAscendingPop(next);
+    if (!isMuted) {
+      playAscendingPop(next);
+    }
 
     if (validDocId) {
       void persistGlobalLikeIncrement(validDocId, isFirstClick);

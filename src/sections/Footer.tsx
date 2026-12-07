@@ -13,7 +13,7 @@ export function Footer() {
       <div className="bg-slate-100/80 dark:bg-[#0f131b] py-12 transition-colors duration-500">
         <div className="container-responsive flex flex-col lg:flex-row justify-between items-center gap-10 lg:gap-8 text-center lg:text-left">
           <div className="flex flex-col items-center lg:items-start order-1">
-            <p className="text-xl font-display font-bold tracking-tighter">
+            <p className="text-xl font-display font-semibold tracking-tighter">
               {portfolioData.identity.name}<span className="text-primary">.</span>
             </p>
             <p className="text-sm text-muted-foreground mt-1">

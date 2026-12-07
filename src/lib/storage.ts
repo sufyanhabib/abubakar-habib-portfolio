@@ -1,8 +1,8 @@
 /**
- * Defensive access to browser storage.
- * Some privacy modes and embedded browser contexts disable Storage APIs.
+ * Browser storage may be unavailable in privacy-restricted or sandboxed contexts.
+ * Preference persistence should never prevent the portfolio from loading.
  */
-export function getStoredValue(key: string): string | null {
+export function readStorage(key: string): string | null {
   if (typeof window === "undefined") return null;
   try {
     return window.localStorage.getItem(key);
@@ -11,11 +11,22 @@ export function getStoredValue(key: string): string | null {
   }
 }
 
-export function setStoredValue(key: string, value: string): void {
-  if (typeof window === "undefined") return;
+export function writeStorage(key: string, value: string): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(key, value);
+    return true;
   } catch {
-    // Persistence is optional; the in-memory UI state remains usable.
+    return false;
+  }
+}
+
+export function removeStorage(key: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    window.localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
   }
 }

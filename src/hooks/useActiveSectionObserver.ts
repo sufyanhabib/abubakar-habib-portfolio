@@ -122,11 +122,12 @@ export function useActiveSectionObserver(
     threshold = [0, 0.1, 0.25, 0.5, 0.75, 1.0],
     debounceMs = 50,
     bottomThreshold = 70,
-    defaultSection = null,
+    defaultSection = "hero",
     root = null,
   } = options;
 
-  const [activeSection, setActiveSection] = useState<string | null>(defaultSection);
+  const topSectionId = defaultSection ?? "hero";
+  const [activeSection, setActiveSection] = useState<string | null>(topSectionId);
 
   // Keep latest activeSection in ref to prevent stale closures
   const activeSectionRef = useRef<string | null>(activeSection);
@@ -145,8 +146,8 @@ export function useActiveSectionObserver(
 
   // Function to commit active section with debouncing
   const commitActiveSection = useCallback(
-    (newId: string | null, immediate = false) => {
-      if (isProgrammaticScrollRef.current) return;
+    (newId: string | null, immediate = false, bypassLock = false) => {
+      if (isProgrammaticScrollRef.current && !bypassLock) return;
       if (activeSectionRef.current === newId) return;
 
       if (immediate || debounceMs <= 0) {
@@ -164,7 +165,7 @@ export function useActiveSectionObserver(
       }
 
       debounceTimerRef.current = window.setTimeout(() => {
-        if (!isProgrammaticScrollRef.current && activeSectionRef.current !== newId) {
+        if ((!isProgrammaticScrollRef.current || bypassLock) && activeSectionRef.current !== newId) {
           activeSectionRef.current = newId;
           setActiveSection(newId);
         }
@@ -178,10 +179,19 @@ export function useActiveSectionObserver(
     if (isProgrammaticScrollRef.current) return;
     if (sectionIds.length === 0) return;
 
-    // 1. Bottom-of-Page Edge Case Check
+    const scrollY = window.scrollY;
+
+    // 1. Top-of-Page Guard (runs BEFORE bottom-of-page and geometry checks)
+    // Whenever the user is near the top of the page, force "hero" so no nav link
+    // gets falsely underlined on initial paint or while viewing the Hero section.
+    if (scrollY < 120) {
+      commitActiveSection(topSectionId, true);
+      return;
+    }
+
+    // 2. Bottom-of-Page Edge Case Check
     // When the user has scrolled to or near the bottom of the page,
     // the last section (e.g. #contact) may not be tall enough to reach the top reading line.
-    const scrollY = window.scrollY;
     const windowHeight = window.innerHeight;
     const documentHeight = Math.max(
       document.body.scrollHeight,
@@ -201,14 +211,6 @@ export function useActiveSectionObserver(
           return;
         }
       }
-    }
-
-    // 2. Top-of-Page Edge Case Check
-    // If scrolled to the summit (e.g. top hero area)
-    if (scrollY < 60) {
-      const firstId = normalizeSectionId(sectionIds[0]);
-      commitActiveSection(firstId === "hero" ? firstId : defaultSection, true);
-      return;
     }
 
     // 3. Precise Viewport Geometry Calculation
@@ -247,11 +249,16 @@ export function useActiveSectionObserver(
     if (candidateId) {
       commitActiveSection(candidateId);
     }
-  }, [sectionIds, headerOffset, bottomThreshold, defaultSection, commitActiveSection]);
+  }, [sectionIds, headerOffset, bottomThreshold, topSectionId, commitActiveSection]);
 
   // Set up observers and event listeners
   useEffect(() => {
     if (typeof window === "undefined") return;
+
+    // Force top-of-page state immediately on mount when at the summit
+    if (window.scrollY < 120) {
+      commitActiveSection(topSectionId, true);
+    }
 
     // Refresh elements map
     const updateElementsMap = () => {
@@ -275,6 +282,11 @@ export function useActiveSectionObserver(
     };
 
     const observer = new IntersectionObserver(() => {
+      // Ignore premature IntersectionObserver callbacks while at the top of the page
+      if (window.scrollY < 120) {
+        commitActiveSection(topSectionId, true);
+        return;
+      }
       // Whenever intersection triggers, recalculate active section using rAF
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
       rafIdRef.current = requestAnimationFrame(() => {
@@ -300,6 +312,10 @@ export function useActiveSectionObserver(
     const mutationObserver = new MutationObserver(() => {
       // If DOM changed, re-query missing elements and observe
       observeAll();
+      if (window.scrollY < 120) {
+        commitActiveSection(topSectionId, true);
+        return;
+      }
       calculateActiveSection();
     });
 
@@ -331,23 +347,26 @@ export function useActiveSectionObserver(
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       if (programmaticScrollTimerRef.current) clearTimeout(programmaticScrollTimerRef.current);
     };
-  }, [sectionIds, rootMargin, threshold, root, calculateActiveSection]);
+  }, [sectionIds, rootMargin, threshold, root, topSectionId, commitActiveSection, calculateActiveSection]);
 
   // Programmatic scroll helper with fixed navbar compensation
   const scrollToSection = useCallback(
     (rawId: string, scrollOptions?: { behavior?: ScrollBehavior; offset?: number }) => {
       const id = normalizeSectionId(rawId);
       const el = elementsMapRef.current.get(id) || findSectionElement(id);
-      if (!el) return;
+      if (!el && id !== "hero") return;
 
       const behavior = scrollOptions?.behavior ?? "smooth";
       const customOffset = scrollOptions?.offset ?? headerOffset;
 
-      // Lock observer during smooth scroll transition
+      // Immediately update active section underline, then lock observer during smooth scroll
+      commitActiveSection(id, true, true);
       isProgrammaticScrollRef.current = true;
-      commitActiveSection(id, true);
 
-      const targetY = el.getBoundingClientRect().top + window.scrollY - customOffset + 4;
+      const targetY =
+        id === "hero" || !el
+          ? 0
+          : el.getBoundingClientRect().top + window.scrollY - customOffset + 4;
 
       window.scrollTo({
         top: Math.max(0, targetY),
@@ -368,7 +387,7 @@ export function useActiveSectionObserver(
 
   return {
     activeSection,
-    setActiveSection: (id) => commitActiveSection(id, true),
+    setActiveSection: (id) => commitActiveSection(id, true, true),
     scrollToSection,
   };
 }

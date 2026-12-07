@@ -9,7 +9,7 @@ interface TutorialShellProps {
 
 export function TutorialShell({ children, toc }: TutorialShellProps) {
   return (
-    <div className="relative min-h-screen bg-white dark:bg-[#0a0a0a] selection:bg-primary/20 selection:text-primary">
+    <div className="relative min-h-screen bg-white dark:bg-[#0a0a0a]">
       <div className="sticky top-[4.25rem] z-20 w-full">
         <ReadingProgress />
       </div>

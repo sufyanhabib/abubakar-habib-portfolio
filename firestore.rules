@@ -152,6 +152,17 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    // Keep the currently deployed one-like client working during rollout.
+    function isValidLegacyArticleLike(data, articleId, userId) {
+      return data.keys().hasAll(['articleId', 'userId', 'createdAt']) &&
+        data.keys().hasOnly(['articleId', 'userId', 'createdAt']) &&
+        isValidId(articleId) &&
+        isValidId(userId) &&
+        data.articleId == articleId &&
+        data.userId == userId &&
+        data.createdAt is timestamp;
+    }
+
     function isValidUserBookmark(data, articleId, userId) {
       return data.keys().hasAll(['articleId', 'userId', 'createdAt']) &&
         data.keys().hasOnly(['articleId', 'userId', 'createdAt']) &&
@@ -199,6 +210,21 @@ service cloud.firestore {
         );
     }
 
+    function hasLegacyLikeAfter(articleId) {
+      let likePath = /databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid);
+      return isEngagementUser() &&
+        existsAfter(likePath) &&
+        isValidLegacyArticleLike(getAfter(likePath).data, articleId, request.auth.uid) &&
+        getAfter(likePath).data.createdAt == request.time;
+    }
+
+    function hasLegacyLikeBefore(articleId) {
+      let likePath = /databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid);
+      return isEngagementUser() &&
+        exists(likePath) &&
+        isValidLegacyArticleLike(get(likePath).data, articleId, request.auth.uid);
+    }
+
     function hasStatsIncrementAfterClap(articleId) {
       let statsPath = /databases/$(database)/documents/articleStats/$(articleId);
       let likePath = /databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid);
@@ -217,6 +243,36 @@ service cloud.firestore {
               (exists(likePath) ? 0 : 1) &&
             hasOneMoreClapAfter(articleId))
         );
+    }
+
+    function hasStatsIncrementAfterLegacyLike(articleId) {
+      let statsPath = /databases/$(database)/documents/articleStats/$(articleId);
+      return existsAfter(statsPath) &&
+        (
+          (!exists(statsPath) &&
+            getAfter(statsPath).data.views == 0 &&
+            getAfter(statsPath).data.likesCount == 1 &&
+            (!('uniqueLikers' in getAfter(statsPath).data) || getAfter(statsPath).data.uniqueLikers == 0) &&
+            hasLegacyLikeAfter(articleId)) ||
+          (exists(statsPath) &&
+            getAfter(statsPath).data.views == get(statsPath).data.views &&
+            getAfter(statsPath).data.likesCount == get(statsPath).data.likesCount + 1 &&
+            (('uniqueLikers' in getAfter(statsPath).data) ? getAfter(statsPath).data.uniqueLikers : 0) ==
+              (('uniqueLikers' in get(statsPath).data) ? get(statsPath).data.uniqueLikers : 0) &&
+            hasLegacyLikeAfter(articleId))
+        );
+    }
+
+    function hasStatsDecrementAfterLegacyUnlike(articleId) {
+      let statsPath = /databases/$(database)/documents/articleStats/$(articleId);
+      let likePath = /databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid);
+      return exists(statsPath) && existsAfter(statsPath) &&
+        getAfter(statsPath).data.views == get(statsPath).data.views &&
+        get(statsPath).data.likesCount > 0 &&
+        getAfter(statsPath).data.likesCount == get(statsPath).data.likesCount - 1 &&
+        (('uniqueLikers' in getAfter(statsPath).data) ? getAfter(statsPath).data.uniqueLikers : 0) ==
+          (('uniqueLikers' in get(statsPath).data) ? get(statsPath).data.uniqueLikers : 0) &&
+        hasLegacyLikeBefore(articleId) && !existsAfter(likePath);
     }
 
     // =========================================================================
@@ -314,7 +370,13 @@ service cloud.firestore {
             incoming().likesCount == 1 &&
             incoming().uniqueLikers == 1 &&
             !exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
-            hasOneMoreClapAfter(articleId))
+            hasOneMoreClapAfter(articleId)) ||
+          (isEngagementUser() &&
+            incoming().views == 0 &&
+            incoming().likesCount == 1 &&
+            (!('uniqueLikers' in incoming()) || incoming().uniqueLikers == 0) &&
+            !exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
+            hasLegacyLikeAfter(articleId))
         );
 
       allow update: if isValidId(articleId) &&
@@ -333,6 +395,22 @@ service cloud.firestore {
               (('uniqueLikers' in existing()) ? existing().uniqueLikers : 0) +
               (!exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) ? 1 : 0) &&
             hasOneMoreClapAfter(articleId)) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            isEngagementUser() &&
+            incoming().likesCount == existing().likesCount + 1 &&
+            incoming().views == existing().views &&
+            (('uniqueLikers' in incoming()) ? incoming().uniqueLikers : 0) ==
+              (('uniqueLikers' in existing()) ? existing().uniqueLikers : 0) &&
+            !exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
+            hasLegacyLikeAfter(articleId)) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            isEngagementUser() &&
+            existing().likesCount > 0 &&
+            incoming().likesCount == existing().likesCount - 1 &&
+            incoming().views == existing().views &&
+            (('uniqueLikers' in incoming()) ? incoming().uniqueLikers : 0) ==
+              (('uniqueLikers' in existing()) ? existing().uniqueLikers : 0) &&
+            hasStatsDecrementAfterLegacyUnlike(articleId)) ||
           (isAdmin() &&
             incoming().diff(existing()).affectedKeys().hasOnly(['views', 'likesCount', 'uniqueLikers', 'updatedAt']))
         );
@@ -350,12 +428,17 @@ service cloud.firestore {
 
       allow create: if isEngagementUser() &&
         isValidCompositeId(likeId) &&
-        isValidArticleLike(incoming(), incoming().articleId, request.auth.uid) &&
         likeId == incoming().articleId + '__' + request.auth.uid &&
-        incoming().claps == 1 &&
-        incoming().createdAt == request.time &&
         !exists(/databases/$(database)/documents/articleLikes/$(likeId)) &&
-        hasStatsIncrementAfterClap(incoming().articleId);
+        (
+          (isValidArticleLike(incoming(), incoming().articleId, request.auth.uid) &&
+            incoming().claps == 1 &&
+            incoming().createdAt == request.time &&
+            hasStatsIncrementAfterClap(incoming().articleId)) ||
+          (isValidLegacyArticleLike(incoming(), incoming().articleId, request.auth.uid) &&
+            incoming().createdAt == request.time &&
+            hasStatsIncrementAfterLegacyLike(incoming().articleId))
+        );
 
       allow update: if isEngagementUser() &&
         isValidCompositeId(likeId) &&
@@ -368,7 +451,13 @@ service cloud.firestore {
           (('claps' in existing()) ? existing().claps : 1) + 1 &&
         hasStatsIncrementAfterClap(existing().articleId);
 
-      allow delete: if false;
+      // Only legacy one-like records can be removed by stale clients.
+      allow delete: if isEngagementUser() &&
+        isValidCompositeId(likeId) &&
+        existing().userId == request.auth.uid &&
+        isValidLegacyArticleLike(existing(), existing().articleId, request.auth.uid) &&
+        likeId == existing().articleId + '__' + request.auth.uid &&
+        hasStatsDecrementAfterLegacyUnlike(existing().articleId);
     }
 
     // =========================================================================

@@ -443,12 +443,9 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
     setLikeBusy(true);
     setEngagementError(null);
 
-    let activeUser = user ?? auth.currentUser;
     try {
-      if (!activeUser) {
-        const credential = await signInAnonymously(auth);
-        activeUser = credential.user;
-      }
+      const activeUser =
+        user ?? auth.currentUser ?? (await signInAnonymously(auth)).user;
 
       // Keep anonymous users and verified accounts eligible. Do not silently
       // replace an existing unverified provider account with an anonymous one.

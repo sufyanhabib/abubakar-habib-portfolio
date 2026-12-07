@@ -68,6 +68,18 @@ function userDb(uid = "reader-one", emailVerified = true) {
     .firestore();
 }
 
+function anonymousUserDb(uid = "anonymous-reader") {
+  return testEnv
+    .authenticatedContext(uid, {
+      email_verified: false,
+      firebase: {
+        identities: {},
+        sign_in_provider: "anonymous",
+      },
+    })
+    .firestore();
+}
+
 function bootstrapAdminDb(emailVerified = true) {
   return testEnv
     .authenticatedContext("bootstrap-owner", {
@@ -623,4 +635,84 @@ test("unverified users cannot use authenticated engagement writes", async () => 
       updatedAt: serverTimestamp(),
     }),
   );
+});
+
+test("anonymous Firebase users can only create one like and atomically remove it", async () => {
+  const uid = "anonymous-reader";
+  const db = anonymousUserDb(uid);
+  const articleId = "anonymous-story";
+  const likeId = articleId + "__" + uid;
+  const likeRef = doc(db, "articleLikes", likeId);
+  const statsRef = doc(db, "articleStats", articleId);
+
+  await assertSucceeds(
+    runTransaction(db, async (transaction) => {
+      const [likeSnapshot, statsSnapshot] = await Promise.all([
+        transaction.get(likeRef),
+        transaction.get(statsRef),
+      ]);
+
+      if (!likeSnapshot.exists()) {
+        transaction.set(likeRef, {
+          articleId,
+          userId: uid,
+          createdAt: serverTimestamp(),
+        });
+        transaction.set(statsRef, {
+          articleId,
+          views: 0,
+          likesCount: 1,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }),
+  );
+
+  const ownLike = await assertSucceeds(getDoc(likeRef));
+  assert.equal(ownLike.exists(), true);
+
+  await assertFails(
+    getDoc(doc(anonymousUserDb("another-anonymous-reader"), "articleLikes", likeId)),
+  );
+
+  await assertFails(
+    runTransaction(db, async (transaction) => {
+      const [likeSnapshot, statsSnapshot] = await Promise.all([
+        transaction.get(likeRef),
+        transaction.get(statsRef),
+      ]);
+      if (likeSnapshot.exists() && statsSnapshot.exists()) {
+        transaction.set(likeRef, {
+          articleId,
+          userId: uid,
+          createdAt: serverTimestamp(),
+        });
+        transaction.update(statsRef, {
+          likesCount: statsSnapshot.data().likesCount + 1,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }),
+  );
+
+  await assertSucceeds(
+    runTransaction(db, async (transaction) => {
+      const [likeSnapshot, statsSnapshot] = await Promise.all([
+        transaction.get(likeRef),
+        transaction.get(statsRef),
+      ]);
+      if (likeSnapshot.exists() && statsSnapshot.exists()) {
+        transaction.delete(likeRef);
+        transaction.update(statsRef, {
+          likesCount: statsSnapshot.data().likesCount - 1,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }),
+  );
+
+  const finalStats = await assertSucceeds(getDoc(statsRef));
+  assert.equal(finalStats.data()?.likesCount, 0);
+  const removedLike = await assertSucceeds(getDoc(likeRef));
+  assert.equal(removedLike.exists(), false);
 });

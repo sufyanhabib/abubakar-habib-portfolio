@@ -60,3 +60,7 @@ src/
 ├── data/                    # Static fallback portfolio & bilingual tutorial seed data
 └── firebase.ts              # Firebase App, Auth, and Firestore initialization
 ```
+
+## Firestore security
+
+The deployed rules are maintained in `firestore.rules`. Emulator-backed rules tests are in `firestore.rules.test.ts` and run with `npm run test:rules`.

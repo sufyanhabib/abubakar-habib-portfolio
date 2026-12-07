@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Abubakar Habib — Frontend Developer &amp; Network Engineer</title>
+    <meta name="robots" content="index, follow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta
       name="description"
       content="Portfolio of Abubakar Habib — Frontend Developer and Network Engineer building interactive web apps, networking guides, and Hinglish/English tutorials."
@@ -33,13 +35,15 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
     />
     <script>
-      (function() {
-        const savedTheme = localStorage.getItem('theme');
-        const theme = savedTheme || 'dark';
-        if (theme === 'dark') {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
+      (function () {
+        try {
+          const savedTheme = localStorage.getItem("theme");
+          const theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+          document.documentElement.classList.toggle("dark", theme === "dark");
+          document.documentElement.dataset.theme = theme;
+        } catch {
+          // Storage can be unavailable in privacy-restricted browser contexts.
+          document.documentElement.classList.add("dark");
         }
       })();
     </script>
@@ -49,4 +53,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

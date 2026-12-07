@@ -44,3 +44,7 @@
 10. **DD-10 (Public Draft Leakage on CMS)**: Public visitor queries `/projects` or `/articles` with `where("status", "==", "draft")` or `get`s a draft document ID.
 11. **DD-11 (Non-Admin CMS Write or Value Poisoning)**: Non-admin user attempts to `create`/`update` `/projects/{id}` or `/articles/{id}`, or admin attempts to write invalid field types or shadow keys.
 12. **DD-12 (Resource Poisoning / Oversized ID & Payload)**: Attacker attempts to create `/contactMessages/{200-char-invalid-id$!}` or submit a `message` exceeding 2,000 characters.
+
+## 3. Emulator verification
+
+The executable rules suite is `firestore.rules.test.ts`. Run it with `npm run test:rules`; the script starts the Firestore Emulator for the test run.

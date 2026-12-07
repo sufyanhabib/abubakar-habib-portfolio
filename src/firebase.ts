@@ -131,6 +131,9 @@ export interface FirestoreErrorInfo {
     isAuthenticated: boolean;
     emailVerified: boolean;
     isAnonymous: boolean;
+    providerInfo?: {
+      providerId?: string | null;
+    }[];
   };
 }
 
@@ -150,6 +153,10 @@ export function handleFirestoreError(
       isAuthenticated: Boolean(auth.currentUser),
       emailVerified: auth.currentUser?.emailVerified ?? false,
       isAnonymous: auth.currentUser?.isAnonymous ?? false,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+        })) || [],
     },
     operationType,
     path,

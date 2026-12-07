@@ -242,7 +242,7 @@ service cloud.firestore {
       // Single-doc read: admin only
       allow get: if isVerifiedUser() && isValidId(messageId) && isAdmin();
 
-      // Both bootstrap and registry administrators may list the private inbox.
+      // Bootstrap and registry administrators may list the private inbox.
       allow list: if isAdmin();
 
       // Public create: no login required; strict schema, bounds, status='new', and server timestamps
@@ -401,7 +401,7 @@ service cloud.firestore {
       allow get: if isValidId(projectId) &&
         (resource == null || existing().status == 'published' || isAdmin());
 
-      // Public visitors can query published items; all admins can list drafts.
+      // Published content is public; administrators may also list drafts.
       allow list: if resource.data.status == 'published' || isAdmin();
 
       allow create: if isVerifiedUser() &&
@@ -440,7 +440,7 @@ service cloud.firestore {
       allow get: if isValidId(articleId) &&
         (resource == null || existing().status == 'published' || isAdmin());
 
-      // Public visitors can query published items; all admins can list drafts.
+      // Published content is public; administrators may also list drafts.
       allow list: if resource.data.status == 'published' || isAdmin();
 
       allow create: if isVerifiedUser() &&

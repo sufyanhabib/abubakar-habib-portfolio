@@ -457,7 +457,7 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
     };
   }, [loadArticles]);
 
-  // Match Firestore's isAdmin() gate for both bootstrap and registry administrators.
+  // Only verified administrators may list draft CMS records; Firestore rules enforce this independently.
   const canListDrafts = Boolean(
     includeDrafts && isAuthReady && user?.emailVerified && isAdmin
   );

@@ -38,8 +38,14 @@ export function TutorialModal({
   onLanguageToggle,
   stats,
 }: TutorialModalProps) {
-  // Record live views when the tutorial modal opens
-  useTutorialEngagement(article?.id ?? null, isOpen);
+  // Record live views and manage anonymous/verified tutorial engagement.
+  const {
+    hasLiked,
+    likeBusy,
+    toggleLike,
+    engagementError,
+    likeReady,
+  } = useTutorialEngagement(article?.id ?? null, isOpen);
 
   useEffect(() => {
     if (isOpen && article) {
@@ -281,11 +287,23 @@ export function TutorialModal({
               <footer className="mt-20 pt-10 border-t border-border/50">
                 <div className="flex flex-col md:flex-row items-center justify-between gap-6">
                   <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
-                    <TopicLikeButton
-                      slug={article.slug || article.id}
-                      category={article.meta.category}
-                      initialCount={liveLikes}
-                    />
+                    <div className="flex flex-col items-start gap-2">
+                      <TopicLikeButton
+                        hasLiked={hasLiked}
+                        count={liveLikes}
+                        loading={likeBusy}
+                        ready={likeReady}
+                        onToggle={() => void toggleLike()}
+                      />
+                      {engagementError && (
+                        <p
+                          role="status"
+                          className="max-w-xs text-xs text-amber-600 dark:text-amber-400"
+                        >
+                          {engagementError.message}
+                        </p>
+                      )}
+                    </div>
 
                     {/* Retro Hardware Digital LED Hits Readout */}
                     <div

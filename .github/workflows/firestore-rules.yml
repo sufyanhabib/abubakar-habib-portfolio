@@ -26,7 +26,7 @@ on:
       - "package-lock.json"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   firestore-rules:
@@ -71,13 +71,17 @@ jobs:
       - name: Production build
         run: npm run build
 
-      - name: Upload generated lockfiles
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: synchronized-lockfiles
-          path: |
-            package-lock.json
-            bun.lock
-          if-no-files-found: error
-          retention-days: 2
+      - name: Commit validated lockfiles to this PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+        run: |
+          if ! git diff --quiet -- package-lock.json bun.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json bun.lock
+            git commit -m "chore: synchronize npm and Bun lockfiles"
+            git push origin "HEAD:${PR_BRANCH}"
+          else
+            echo "Both lockfiles already match package.json."
+          fi

@@ -371,6 +371,62 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
     return () => unsubscribe();
   }, [isOpen, articleId, isAuthReady, user]);
 
+  // 3. Real-time comments listener (filtered by articleId, sorted client-side)
+  useEffect(() => {
+    if (!isOpen || !articleId) {
+      setComments([]);
+      return;
+    }
+
+    setCommentsLoading(true);
+    const commentsQuery = query(
+      collection(db, "articleComments"),
+      where("articleId", "==", articleId)
+    );
+
+    const unsubscribe = onSnapshot(
+      commentsQuery,
+      (snapshot) => {
+        const next: ArticleCommentRecord[] = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            id: docSnap.id,
+            articleId: String(data.articleId || articleId),
+            authorUid: String(data.authorUid || ""),
+            authorName: String(data.authorName || "Anonymous"),
+            authorPhotoURL:
+              typeof data.authorPhotoURL === "string" ? data.authorPhotoURL : undefined,
+            content: String(data.content || ""),
+            createdAt: (data.createdAt as Timestamp | null) ?? null,
+          };
+        });
+
+        // Client-side chronological sort (newest first; pending local writes stay on top)
+        next.sort((a, b) => {
+          const timeA = a.createdAt?.toMillis?.() ?? Number.MAX_SAFE_INTEGER;
+          const timeB = b.createdAt?.toMillis?.() ?? Number.MAX_SAFE_INTEGER;
+          return timeB - timeA;
+        });
+
+        setComments(next);
+        setCommentsLoading(false);
+      },
+      (error) => {
+        setCommentsLoading(false);
+        logFirestoreErrorSafely(error, OperationType.LIST, "articleComments");
+        setEngagementError({
+          message: getFriendlyEngagementError(error, OperationType.LIST),
+          retryAction: () => {
+            setEngagementError(null);
+            setCommentsRetryCount((prev) => prev + 1);
+          },
+        });
+      }
+    );
+
+    return () => unsubscribe();
+  }, [isOpen, articleId, commentsRetryCount]);
+
   // Reset inline error when switching articles or closing modal
   useEffect(() => {
     setEngagementError(null);

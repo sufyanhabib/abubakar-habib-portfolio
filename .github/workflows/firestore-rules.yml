@@ -63,6 +63,17 @@ jobs:
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           bun install --lockfile-only --ignore-scripts
 
+      # Fork PRs cannot receive a lockfile commit from this workflow.
+      # Fail when regeneration changes either lockfile so a passing PR
+      # can never merge with a manifest/lockfile mismatch.
+      - name: Require committed lockfiles for fork PRs
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          if ! git diff --quiet -- package-lock.json bun.lock; then
+            echo "::error::This fork PR must include synchronized package-lock.json and bun.lock files. Regenerate both lockfiles with npm 10.9.9 and Bun, then commit them to the PR."
+            exit 1
+          fi
+
       - name: Verify npm lockfile with a clean install
         run: npm ci --no-audit --no-fund
 

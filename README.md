@@ -1,20 +1,52 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Abubakar Habib — Portfolio
 
-# Run and deploy your AI Studio app
+A personal portfolio for frontend development, networking, selected projects, and technical tutorials. The site includes an interactive hero experience, project and skills sections, bilingual tutorials, Firebase-backed engagement, and a contact form.
 
-This contains everything you need to run your app locally.
+## Technology
 
-View your app in AI Studio: https://ai.studio/apps/b8d1fd96-862a-45ab-a177-1bebf4835a26
+- React 19 and TypeScript
+- Vite 6
+- Tailwind CSS 4
+- Motion for interface animation
+- Firebase Authentication and Cloud Firestore
+- React Router
 
-## Run Locally
+## Main areas
 
-**Prerequisites:**  Node.js
+- **Portfolio:** Hero, About, Skills, Experience, Projects, Articles, and Contact.
+- **Tutorials:** Article routes at `/articles/:slug`, with English and Hinglish reading modes.
+- **Dossier:** The additional profile experience at `/dossier`.
+- **Admin:** The content and contact-message dashboard at `/admin`. Access is controlled by Firebase Authentication and Firestore security rules; the UI alone is not an authorization boundary.
 
+## Run locally
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+**Prerequisites:** Node.js 18 or newer and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Vite serves the development site on port 3000. To create and preview a production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+The repository includes `firebase-applet-config.json` for the client Firebase project configuration. Firebase web configuration is delivered to browsers; protect the project with narrowly scoped Firestore rules, appropriate API-key restrictions, and abuse controls.
+
+Copy `.env.example` to `.env.local` only when enabling optional Web3Forms email forwarding. `VITE_WEB3FORMS_ACCESS_KEY` is a client-side value and is visible in the built application. Do not use it for private credentials.
+
+## Firestore security
+
+The deployed Firestore rules are maintained in `firestore.rules`. Review them whenever changing authentication, admin roles, public engagement, contact submission, or CMS behavior. The current `firestore.rules.test.ts` file is a collection of test-case fixtures; it is not an executable rules test suite. Run emulator-backed security tests before relying on a rules change in production.
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Build the production bundle |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run TypeScript's no-emit check (`tsc --noEmit`) |

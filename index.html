@@ -3,15 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Abubakar Habib | Portfolio</title>
+    <meta
+      name="description"
+      content="Explore Abubakar Habib's portfolio: frontend development, networking, selected projects, technical tutorials, and professional experience."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>Abubakar Habib | Frontend Developer &amp; Network Engineer</title>
+    <link rel="icon" type="image/svg+xml" href="/kunai.svg" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Abubakar Habib | Developer Portfolio" />
+    <meta
+      property="og:description"
+      content="Frontend development, networking, selected projects, and practical technical tutorials."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Abubakar Habib | Developer Portfolio" />
+    <meta
+      name="twitter:description"
+      content="Frontend development, networking, selected projects, and practical technical tutorials."
+    />
+
     <script>
-      (function() {
-        const savedTheme = localStorage.getItem('theme');
-        const theme = savedTheme || 'dark';
-        if (theme === 'dark') {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
+      (function () {
+        try {
+          const savedTheme = localStorage.getItem("theme");
+          const theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+          document.documentElement.classList.toggle("dark", theme === "dark");
+          document.documentElement.dataset.theme = theme;
+        } catch {
+          // Storage can be unavailable in privacy-restricted browser contexts.
+          document.documentElement.classList.add("dark");
         }
       })();
     </script>
@@ -21,4 +44,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

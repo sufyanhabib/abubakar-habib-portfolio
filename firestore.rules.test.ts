@@ -443,6 +443,55 @@ test("a verified user can atomically add claps and the counter follows", async (
   await assertFails(deleteDoc(likeRef));
 });
 
+test("the currently deployed one-like client stays compatible during rollout", async () => {
+  const uid = "legacy-reader";
+  const db = userDb(uid);
+  const articleId = "legacy-like-story";
+  const likeRef = doc(db, "articleLikes", articleId + "__" + uid);
+  const statsRef = doc(db, "articleStats", articleId);
+
+  await assertSucceeds(
+    runTransaction(db, async (transaction) => {
+      const [likeSnapshot, statsSnapshot] = await Promise.all([
+        transaction.get(likeRef),
+        transaction.get(statsRef),
+      ]);
+      if (!likeSnapshot.exists() && !statsSnapshot.exists()) {
+        transaction.set(likeRef, {
+          articleId,
+          userId: uid,
+          createdAt: serverTimestamp(),
+        });
+        transaction.set(statsRef, {
+          articleId,
+          views: 0,
+          likesCount: 1,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }),
+  );
+
+  await assertSucceeds(
+    runTransaction(db, async (transaction) => {
+      const [likeSnapshot, statsSnapshot] = await Promise.all([
+        transaction.get(likeRef),
+        transaction.get(statsRef),
+      ]);
+      if (likeSnapshot.exists() && statsSnapshot.exists()) {
+        transaction.delete(likeRef);
+        transaction.update(statsRef, {
+          likesCount: statsSnapshot.data().likesCount - 1,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }),
+  );
+
+  const finalStats = await assertSucceeds(getDoc(statsRef));
+  assert.equal(finalStats.data()?.likesCount, 0);
+});
+
 test("a like cannot be written without the matching atomic stats increment", async () => {
   const uid = "verified-reader";
   const db = userDb(uid);

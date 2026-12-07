@@ -13,6 +13,7 @@ import {
 } from "@/hooks/useArticleEngagement";
 import { usePortfolioContent } from "@/hooks/usePortfolioContent";
 import { NetworkSignalArc } from "@/components/ui/NetworkSignalArc";
+import { getStoredValue, setStoredValue } from "@/lib/storage";
 
 const categories = ["All", "Frontend", "Networking", "Systems", "AI", "Tutorials"];
 
@@ -39,7 +40,7 @@ export function Articles() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [language, setLanguage] = useState<Language>(() => {
     if (typeof window !== "undefined") {
-      return (localStorage.getItem("preferred_lang") as Language) || "hinglish";
+      return (getStoredValue("preferred_lang") as Language | null) || "hinglish";
     }
     return "hinglish";
   });
@@ -80,7 +81,7 @@ export function Articles() {
   }, [navigate]);
 
   useEffect(() => {
-    localStorage.setItem("preferred_lang", language);
+    setStoredValue("preferred_lang", language);
   }, [language]);
 
   // If user signs out while viewing Saved tab, return cleanly to All

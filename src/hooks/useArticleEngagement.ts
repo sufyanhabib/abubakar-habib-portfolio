@@ -570,6 +570,7 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
   );
 
   return {
+    likeReady: isAuthReady,
     hasLiked,
     likeBusy,
     toggleLike,

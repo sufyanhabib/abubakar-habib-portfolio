@@ -324,8 +324,17 @@ export function Articles() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.05, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                  className="group cursor-pointer flex flex-col h-full"
+                  className="group cursor-pointer flex flex-col h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-background rounded-3xl"
+                  role="link"
+                  tabIndex={0}
+                  aria-label={`Read article: ${article.title[language]}`}
                   onClick={() => handleOpenArticle(article)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      handleOpenArticle(article);
+                    }
+                  }}
                 >
                   <div className="relative flex-1 bg-foreground/[0.02] hover:bg-foreground/[0.04] border border-foreground/10 rounded-3xl p-6 sm:p-7 transition-all duration-300 flex flex-col">
                     <div className="flex items-center justify-between gap-2 mb-4">

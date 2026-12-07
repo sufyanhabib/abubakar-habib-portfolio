@@ -18,7 +18,6 @@ import type { Article, ArticleSection, ContentBlock } from "@/types/tutorial";
 import { useFirebase } from "@/components/FirebaseProvider";
 import {
   BLUEPRINT_LIMITS,
-  BOOTSTRAP_ADMIN_EMAIL,
   type ContentStatus,
   db,
   handleFirestoreError,
@@ -460,12 +459,10 @@ export function usePortfolioContent(options: UsePortfolioContentOptions = {}) {
     []
   );
 
-  // Only list drafts when auth is ready and user satisfies bootstrap admin list rule
+  // Only verified administrators may list draft CMS records.
+  // Firestore independently enforces this with the isAdmin() security-rule helper.
   const canListDrafts = Boolean(
-    includeDrafts &&
-      isAuthReady &&
-      user?.emailVerified &&
-      user.email === BOOTSTRAP_ADMIN_EMAIL
+    includeDrafts && isAuthReady && user?.emailVerified && isAdmin
   );
 
   // Real-time /projects listener

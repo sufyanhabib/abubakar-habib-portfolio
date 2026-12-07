@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "motion/react";
 import { useSound } from "@/components/SoundProvider";
+import { getStoredValue, setStoredValue } from "@/lib/storage";
 
 export function ThemeToggle() {
   const { playThemeSound } = useSound();
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("theme");
+      const saved = getStoredValue("theme");
       if (saved === "light" || saved === "dark") return saved;
       
       // Default to 'dark' if no theme is found in localStorage or system preferences
@@ -26,7 +27,7 @@ export function ThemeToggle() {
       root.classList.remove("dark");
       root.setAttribute('data-theme', 'light');
     }
-    localStorage.setItem("theme", theme);
+    setStoredValue("theme", theme);
   }, [theme]);
 
   const toggleTheme = () => {

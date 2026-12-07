@@ -36,7 +36,7 @@ import {
 const PROJECT_ID = "demo-portfolio-rules";
 const BOOTSTRAP_ADMIN_EMAIL = "sufyanhabib80@gmail.com";
 
-let testEnv;
+let testEnv: Awaited<ReturnType<typeof initializeTestEnvironment>>;
 
 before(async () => {
   testEnv = await initializeTestEnvironment({
@@ -81,7 +81,7 @@ function registryAdminDb(uid = "registry-admin") {
   return userDb(uid, true);
 }
 
-async function seedDocument(path, data) {
+async function seedDocument(path: string, data: Record<string, unknown>): Promise<void> {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), path), data);
   });
@@ -410,8 +410,9 @@ test("a verified user can atomically create and remove a like with its counter",
 
     if (likeSnapshot.exists() && statsSnapshot.exists()) {
       transaction.delete(likeRef);
+      const currentLikes = statsSnapshot.data()?.likesCount ?? 0;
       transaction.update(statsRef, {
-        likesCount: Math.max(0, statsSnapshot.data().likesCount - 1),
+        likesCount: Math.max(0, currentLikes - 1),
         updatedAt: serverTimestamp(),
       });
     }

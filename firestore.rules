@@ -189,7 +189,7 @@ service cloud.firestore {
       // Single-doc read: admin only
       allow get: if isVerifiedUser() && isValidId(messageId) && isAdmin();
 
-      // Secure List Queries: pure token check (zero get()/exists() DB reads) restricted to bootstrap admin
+      // Secure List Queries: only administrators may read the private contact inbox.
       allow list: if isAdmin();
 
       // Public create: no login required; strict schema, bounds, status='new', and server timestamps
@@ -379,7 +379,7 @@ service cloud.firestore {
       allow get: if isValidId(projectId) &&
         (resource == null || existing().status == 'published' || isAdmin());
 
-      // Secure List Queries: published items publicly queryable; drafts strictly restricted to bootstrap admin
+      // Published content is public; listing drafts requires administrator privileges.
       allow list: if resource.data.status == 'published' || isAdmin();
 
       allow create: if isVerifiedUser() &&
@@ -418,7 +418,7 @@ service cloud.firestore {
       allow get: if isValidId(articleId) &&
         (resource == null || existing().status == 'published' || isAdmin());
 
-      // Secure List Queries: published items publicly queryable; drafts strictly restricted to bootstrap admin
+      // Published content is public; listing drafts requires administrator privileges.
       allow list: if resource.data.status == 'published' || isAdmin();
 
       allow create: if isVerifiedUser() &&

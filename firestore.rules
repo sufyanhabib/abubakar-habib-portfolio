@@ -38,6 +38,14 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    // Anonymous Firebase Auth sessions can like content without a Google sign-in.
+    // Other signed-in providers must have a verified email.
+    function isEngagementUser() {
+      return isSignedIn() &&
+        (request.auth.token.firebase.sign_in_provider == 'anonymous' ||
+          request.auth.token.email_verified == true);
+    }
+
     function isOwner(userId) {
       return isVerifiedUser() && request.auth.uid == userId;
     }
@@ -170,14 +178,14 @@ service cloud.firestore {
     }
 
     function hasLikeAfter(articleId) {
-      return isVerifiedUser() &&
+      return isEngagementUser() &&
         existsAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
         getAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)).data.articleId == articleId &&
         getAfter(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)).data.userId == request.auth.uid;
     }
 
     function hasLikeBefore(articleId) {
-      return isVerifiedUser() &&
+      return isEngagementUser() &&
         exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
         get(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)).data.articleId == articleId &&
         get(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)).data.userId == request.auth.uid;
@@ -296,7 +304,7 @@ service cloud.firestore {
           (incoming().views == 1 &&
             incoming().likesCount == 0 &&
             (!('uniqueLikers' in incoming()) || incoming().uniqueLikers == 0)) ||
-          (isVerifiedUser() &&
+          (isEngagementUser() &&
             incoming().views == 0 &&
             incoming().likesCount == 1 &&
             (!('uniqueLikers' in incoming()) || incoming().uniqueLikers == 0) &&
@@ -312,13 +320,13 @@ service cloud.firestore {
             incoming().views == existing().views + 1 &&
             incoming().likesCount == existing().likesCount) ||
           (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
-            isVerifiedUser() &&
+            isEngagementUser() &&
             incoming().likesCount == existing().likesCount + 1 &&
             incoming().views == existing().views &&
             !exists(/databases/$(database)/documents/articleLikes/$(articleId + '__' + request.auth.uid)) &&
             hasLikeAfter(articleId)) ||
           (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
-            isVerifiedUser() &&
+            isEngagementUser() &&
             existing().likesCount > 0 &&
             incoming().likesCount == existing().likesCount - 1 &&
             incoming().views == existing().views &&
@@ -335,11 +343,11 @@ service cloud.firestore {
     // Collection: /articleLikes/{likeId} (Verified per-user likes)
     // =========================================================================
     match /articleLikes/{likeId} {
-      allow get: if isVerifiedUser() && isValidCompositeId(likeId) &&
+      allow get: if isEngagementUser() && isValidCompositeId(likeId) &&
         (resource == null || existing().userId == request.auth.uid);
       allow list: if false;
 
-      allow create: if isVerifiedUser() &&
+      allow create: if isEngagementUser() &&
         isValidCompositeId(likeId) &&
         isValidArticleLike(incoming(), incoming().articleId, request.auth.uid) &&
         likeId == incoming().articleId + '__' + request.auth.uid &&
@@ -348,7 +356,7 @@ service cloud.firestore {
 
       allow update: if false;
 
-      allow delete: if isVerifiedUser() &&
+      allow delete: if isEngagementUser() &&
         isValidCompositeId(likeId) &&
         existing().userId == request.auth.uid &&
         likeId == existing().articleId + '__' + request.auth.uid &&

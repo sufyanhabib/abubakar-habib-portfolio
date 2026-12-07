@@ -1,0 +1,139 @@
+name: Firestore Security Rules
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - "firestore.rules"
+      - "firestore.rules.test.ts"
+      - "firebase.json"
+      - "package.json"
+      - "vercel.json"
+      - "bun.lock"
+      - "package-lock.json"
+      - ".github/workflows/firestore-rules.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "firestore.rules"
+      - "firestore.rules.test.ts"
+      - "firebase.json"
+      - "package.json"
+      - "vercel.json"
+      - "bun.lock"
+      - "package-lock.json"
+      - ".github/workflows/firestore-rules.yml"
+
+concurrency:
+  group: firestore-rules-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    name: Firestore Emulator tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+
+      - name: Select deterministic npm version
+        run: npm install --global npm@10.9.9
+
+      # Generate both lockfiles from the current package manifest on PRs.
+      - name: Regenerate npm and Bun lockfiles
+        if: github.event_name == 'pull_request'
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          bun install --lockfile-only --ignore-scripts
+
+      # Fork PRs cannot receive a lockfile commit from this workflow.
+      # Fail when regeneration changes either lockfile so a passing PR
+      # can never merge with a manifest/lockfile mismatch.
+      - name: Require committed lockfiles for fork PRs
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          if ! git diff --quiet -- package-lock.json bun.lock; then
+            echo "::error::This fork PR must include synchronized package-lock.json and bun.lock files. Regenerate both lockfiles with npm 10.9.9 and Bun, then commit them to the PR."
+            exit 1
+          fi
+
+      - name: Verify npm lockfile with a clean install
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify Bun lockfile with a frozen install
+        run: bun ci
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Run Firestore Security Rules tests
+        run: npm run test:rules
+
+      - name: Production build
+        run: npm run build
+
+      - name: Upload validated lockfiles
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: synchronized-lockfiles
+          path: |
+            package-lock.json
+            bun.lock
+          if-no-files-found: error
+          retention-days: 2
+
+  commit-lockfiles:
+    name: Commit validated dependency lockfiles
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: firestore-rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out exact PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Download validated lockfiles
+        uses: actions/download-artifact@v4
+        with:
+          name: synchronized-lockfiles
+          path: lockfiles
+
+      - name: Commit lockfiles to PR branch
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+        run: |
+          cp lockfiles/package-lock.json package-lock.json
+          cp lockfiles/bun.lock bun.lock
+
+          if git diff --quiet -- package-lock.json bun.lock; then
+            echo "Both lockfiles already match package.json."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json bun.lock
+          git commit -m "chore: synchronize npm and Bun lockfiles"
+          git push origin "HEAD:${PR_BRANCH}"

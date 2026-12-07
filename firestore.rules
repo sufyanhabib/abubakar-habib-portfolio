@@ -15,6 +15,13 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    // Deterministic composite IDs combine two individually valid IDs.
+    // Each component is at most 128 chars, plus the two-character separator.
+    function isValidCompositeId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 258 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -328,12 +335,12 @@ service cloud.firestore {
     // Collection: /articleLikes/{likeId} (Verified per-user likes)
     // =========================================================================
     match /articleLikes/{likeId} {
-      allow get: if isVerifiedUser() && isValidId(likeId) &&
+      allow get: if isVerifiedUser() && isValidCompositeId(likeId) &&
         (resource == null || existing().userId == request.auth.uid);
       allow list: if false;
 
       allow create: if isVerifiedUser() &&
-        isValidId(likeId) &&
+        isValidCompositeId(likeId) &&
         isValidArticleLike(incoming(), incoming().articleId, request.auth.uid) &&
         likeId == incoming().articleId + '__' + request.auth.uid &&
         !exists(/databases/$(database)/documents/articleLikes/$(likeId)) &&
@@ -342,7 +349,7 @@ service cloud.firestore {
       allow update: if false;
 
       allow delete: if isVerifiedUser() &&
-        isValidId(likeId) &&
+        isValidCompositeId(likeId) &&
         existing().userId == request.auth.uid &&
         likeId == existing().articleId + '__' + request.auth.uid &&
         hasStatsDecrementAfterUnlike(existing().articleId);
@@ -352,19 +359,19 @@ service cloud.firestore {
     // Collection: /userBookmarks/{bookmarkId} (Private per-user bookmarks)
     // =========================================================================
     match /userBookmarks/{bookmarkId} {
-      allow get: if isVerifiedUser() && isValidId(bookmarkId) &&
+      allow get: if isVerifiedUser() && isValidCompositeId(bookmarkId) &&
         (resource == null || existing().userId == request.auth.uid);
       allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
 
       allow create: if isVerifiedUser() &&
-        isValidId(bookmarkId) &&
+        isValidCompositeId(bookmarkId) &&
         isValidUserBookmark(incoming(), incoming().articleId, request.auth.uid) &&
         bookmarkId == request.auth.uid + '__' + incoming().articleId &&
         !exists(/databases/$(database)/documents/userBookmarks/$(bookmarkId));
 
       allow update: if false;
       allow delete: if isVerifiedUser() &&
-        isValidId(bookmarkId) &&
+        isValidCompositeId(bookmarkId) &&
         existing().userId == request.auth.uid;
     }
 

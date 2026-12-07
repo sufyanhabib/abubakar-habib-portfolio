@@ -1,30 +1,51 @@
-# Firestore Security Specification (Phase 0 TDD)
+# Firestore Security Rules — Current Behavior
 
-## 1. Data Invariants
+This document describes the behavior implemented in `firestore.rules`. The rules are the authorization source of truth; frontend checks and UI visibility are not security controls.
 
-1. **Default-Deny Baseline**: Every path not explicitly matched is denied for both read and write (`match /{document=**} { allow read, write: if false; }`).
-2. **Verified Identity Mandate**: All write operations require `request.auth != null && request.auth.token.email_verified == true`. Unverified emails (including spoofed admin emails where `email_verified == false`) are rejected.
-3. **PII Isolation (`/users/{userId}`)**: User profiles store private PII (`email`, `displayName`, `photoURL`). Single-document reads (`get`) are restricted strictly to `isOwner(userId)` or `isAdmin()`. Collection listing (`list`) is completely disabled on `/users`.
-4. **No Self-Assigned Privileges (`/admins/{adminId}` & `/users/{userId}`)**: Clients cannot create, update, or delete `/admins/{adminId}`, nor inject `role`/`isAdmin` shadow keys into `/users/{userId}`.
-5. **Relational Integrity (`/contactMessages/{messageId}`)**: A contact message cannot be created unless the sender's `/users/{senderUid}` profile exists (`exists()`), `senderUid == request.auth.uid`, `senderEmail == request.auth.token.email`, and initial `status == 'new'`.
-6. **Temporal Integrity & Immutability**: `createdAt` and `updatedAt` must equal `request.time` on creation. On update, `createdAt`, `senderUid`, and `senderEmail` are strictly immutable, and `updatedAt` must equal `request.time`.
-7. **Tiered Updates & Terminal State Locking**:
-   - **Sender (Tier 2)**: May only update `message`, `senderName`, and `updatedAt` while `existing().status == 'new'` and `incoming().status == 'new'`.
-   - **Admin (Tier 1)**: May update `status` and `updatedAt` across `'new'`, `'read'`, `'archived'`. Once `status == 'archived'`, non-admins are permanently locked out of updates.
-8. **Secure List Queries**: `allow list` on `/contactMessages` performs zero `get()`/`exists()` calls and explicitly checks `resource.data.senderUid == request.auth.uid || isBootstrapAdmin()`.
-9. **Path & Volumetric Bounds**: All document IDs (`userId`, `messageId`, `adminId`) must satisfy `isValidId()` (`^[a-zA-Z0-9_\-]+$`, max 128 chars). Every string field enforces exact `minLength`/`maxLength` synced with `firebase-blueprint.json`.
+## Identity and administrator model
 
-## 2. The "Dirty Dozen" Attack Payloads
+- A verified Firebase user is authenticated and has `request.auth.token.email_verified == true`.
+- An administrator is either the verified bootstrap account `sufyanhabib80@gmail.com` or a verified user whose UID has a document in `/admins/{uid}`.
+- Clients may read only their own admin-registry document. Client-side creation, update, deletion, and collection listing of `/admins` are denied.
+- All paths not explicitly granted below are denied by the catch-all rule.
 
-1. **DD-01 (Unauthenticated Write)**: Anonymous/unauthenticated `create` on `/contactMessages/msg-01`.
-2. **DD-02 (Email Spoofing Attack)**: User with `email: "sufyanhabib80@gmail.com"` and `email_verified: false` attempts to `list` `/contactMessages`.
-3. **DD-03 (Shadow Field / Privilege Escalation on User)**: Verified user creates `/users/{uid}` with ghost field `isAdmin: true` or `role: "admin"`.
-4. **DD-04 (Direct Admin Registry Tampering)**: Verified user attempts `create` on `/admins/{uid}`.
-5. **DD-05 (Cross-User PII Read)**: Verified User B attempts `get` on `/users/user-a`.
-6. **DD-06 (Identity Spoofing on ContactMessage)**: Verified User A creates `/contactMessages/msg-02` with `senderUid: "user-b"`.
-7. **DD-07 (Orphaned ContactMessage Write)**: Verified User A creates `/contactMessages/msg-03` before `/users/user-a` exists.
-8. **DD-08 (State Shortcutting on Create)**: Verified User A creates `/contactMessages/msg-04` with `status: "archived"`.
-9. **DD-09 (Client Timestamp Forgery)**: Verified User A creates `/contactMessages/msg-05` with a client-forged past timestamp instead of `serverTimestamp()`.
-10. **DD-10 (Value Poisoning on Allowed Update Field)**: Admin attempts to update `/contactMessages/msg-01` setting `status: 12345` or a 5,000-char string.
-11. **DD-11 (Sender Terminal State / Status Escalation)**: Sender attempts to update their own message's `status` from `'new'` to `'archived'` or edit an `'archived'` message.
-12. **DD-12 (Resource Poisoning / Oversized ID & Message)**: Verified user attempts to create `/contactMessages/{200-char-invalid-id$!}` or a `message` exceeding 2,000 characters.
+## Collection permissions
+
+| Collection | Read/list | Create | Update | Delete |
+|---|---|---|---|---|
+| `/users/{uid}` | Verified owner or admin may get; list denied | Verified owner, strict profile schema | Owner may change only display name/photo and update timestamp | Admin only |
+| `/contactMessages/{id}` | Admin only | Public, strict schema; `senderUid` is optional, but when supplied it must match the verified caller | Admin only; sender and message fields are immutable | Admin only |
+| `/admins/{uid}` | Verified owner may get own registry record; list denied | Denied | Denied | Denied |
+| `/articleStats/{articleId}` | Public | Public, constrained initial counters | Public +1 view/like actions; verified-user unlike; admin repair override | Admin only |
+| `/articleLikes/{articleId}__{uid}` | Verified owner or admin may get; verified users may list their own records | Verified owner, deterministic ID | Denied | Verified owner only |
+| `/userBookmarks/{uid}__{articleId}` | Verified owner only; verified users may list their own records | Verified owner, deterministic ID | Denied | Verified owner only |
+| `/articleComments/{id}` | Public | Verified user with a matching profile; author UID must match caller | Denied | Author or admin |
+| `/projects/{id}` | Published records are public; admin may list/get drafts | Admin only | Admin only | Admin only |
+| `/articles/{id}` | Published records are public; admin may list/get drafts | Admin only | Admin only | Admin only |
+
+## Validation and integrity controls
+
+- Document IDs and user-controlled strings have explicit size and format limits.
+- User profile identity fields and contact-message sender/content fields cannot be overwritten through the allowed update paths.
+- Contact messages must start with status `new`; creation timestamps must be server timestamps.
+- Article likes and bookmarks use deterministic document IDs to prevent duplicate records per verified user.
+- CMS content is schema-validated and timestamps are checked against server request time.
+- The admin registry cannot be modified by browser clients.
+
+## Important operational limitations
+
+1. **Public counters are not abuse-proof analytics.** The rules constrain individual counter updates to small increments, but anonymous clients can still automate requests. Client-side session storage or local storage does not provide server-side rate limiting. Consider Firebase App Check and, for trustworthy analytics, a server-authoritative counting path.
+2. **Public contact submission can be spammed.** The rules intentionally allow contact creation without sign-in when `senderUid` is omitted. Schema validation is not a rate limiter. Add App Check and a server-side abuse-control strategy before treating this as a production messaging boundary.
+3. **Client configuration is public.** Firebase web config and `VITE_` variables are delivered to the browser. Keep private service credentials server-side and configure Firebase API-key restrictions and Firestore rules.
+4. **Security tests are not currently executable.** `firestore.rules.test.ts` exports scenario data only. The repository does not currently define a test script or include a Firestore Emulator rules-test harness. The scenarios must not be treated as proof that rules pass.
+5. **App Check is not initialized in the inspected client code.** The Firebase config's `recaptchaSiteKey` is empty. Configure and enforce App Check separately after registering the relevant web app/provider.
+
+## Change checklist
+
+For changes to authentication, admin roles, public writes, or collection access:
+
+1. Update this document alongside `firestore.rules`.
+2. Add emulator-backed positive and negative rules tests.
+3. Verify both bootstrap and registry-admin behavior.
+4. Confirm public queries include the filters required by Firestore rules.
+5. Deploy rules and verify the production Firebase project separately.

@@ -134,13 +134,16 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
 
       let registryAdmin = false;
       if (!bootstrapAdmin && nextUser.emailVerified) {
-        const adminPath = `admins/${nextUser.uid}`;
         try {
           const adminSnap = await getDoc(doc(db, 'admins', nextUser.uid));
           registryAdmin = adminSnap.exists();
         } catch (error) {
-          // Only log structured error; do not crash app on optional admin probe
-          console.error('Admin check error:', error, adminPath);
+          // Fail closed for registry-admin access without exposing user identity or raw errors.
+          const errorCode =
+            typeof error === 'object' && error !== null && 'code' in error
+              ? String((error as { code?: unknown }).code || 'unknown')
+              : 'unknown';
+          console.warn('Admin registry lookup failed; access remains restricted.', errorCode);
         }
       }
 
@@ -149,7 +152,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
       try {
         await ensureUserProfile(nextUser);
       } catch (error) {
-        console.error('Profile sync error:', error);
+        console.warn('User profile sync failed; protected features remain unavailable.');
       } finally {
         setIsAuthReady(true);
       }

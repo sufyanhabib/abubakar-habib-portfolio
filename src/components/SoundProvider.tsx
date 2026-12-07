@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 
 import exportAsset from '@/assets/sounds/export.mp3';
+import { readStorage, writeStorage } from '@/lib/storage';
 
 interface SoundContextType {
   playClick: () => void;
@@ -16,7 +17,7 @@ const SoundContext = createContext<SoundContextType | undefined>(undefined);
 export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isMuted, setIsMuted] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('portfolio-muted') === 'true';
+      return readStorage('portfolio-muted') === 'true';
     }
     return false;
   });
@@ -206,11 +207,7 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     isMutedRef.current = nextMuted;
     setIsMuted(nextMuted);
 
-    try {
-      localStorage.setItem('portfolio-muted', String(nextMuted));
-    } catch {
-      // Ignore storage restrictions
-    }
+    writeStorage('portfolio-muted', String(nextMuted));
 
     const activeCue = nextMuted ? disableAudio.current : enableAudio.current;
     const otherCue = nextMuted ? enableAudio.current : disableAudio.current;

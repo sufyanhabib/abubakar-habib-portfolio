@@ -94,7 +94,7 @@ export function getFriendlyEngagementError(
     normalized.includes("permission-denied") ||
     normalized.includes("missing or insufficient permissions")
   ) {
-    return "You don't have permission for this action. Please refresh and try again.";
+    return "Your like couldn't be saved. Please refresh and try again.";
   }
   if (
     normalized.includes("unavailable") ||
@@ -521,8 +521,7 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
       const path = `articleLikes/${articleId}`;
       logFirestoreErrorSafely(error, OperationType.WRITE, path);
       setEngagementError({
-        message:
-          "Unable to save your like right now. Please check your connection and try again.",
+        message: getFriendlyEngagementError(error, OperationType.WRITE),
         retryAction: () => {
           void incrementLike();
         },

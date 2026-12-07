@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { signInAnonymously } from "firebase/auth";
 import {
   addDoc,
   collection,
@@ -13,6 +14,7 @@ import {
   where,
 } from "firebase/firestore";
 import {
+  auth,
   BLUEPRINT_LIMITS,
   db,
   handleFirestoreError,
@@ -343,9 +345,11 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
     });
   }, [isOpen, articleId]);
 
-  // 2. Listen to the current verified user's deterministic like doc (${articleId}__${uid})
+  // 2. Listen to the current engagement identity's deterministic like doc.
+  // Anonymous Firebase Auth sessions are permitted; other unverified identities are not.
   useEffect(() => {
-    if (!isOpen || !articleId || !isAuthReady || !user || !user.emailVerified) {
+    if (!isOpen || !articleId || !isAuthReady || !user ||
+      (!user.isAnonymous && !user.emailVerified)) {
       setHasLiked(false);
       return;
     }
@@ -367,81 +371,43 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
     return () => unsubscribe();
   }, [isOpen, articleId, isAuthReady, user]);
 
-  // 3. Real-time comments listener (filtered by articleId, sorted client-side)
-  useEffect(() => {
-    if (!isOpen || !articleId) {
-      setComments([]);
-      return;
-    }
-
-    setCommentsLoading(true);
-    const commentsQuery = query(
-      collection(db, "articleComments"),
-      where("articleId", "==", articleId)
-    );
-
-    const unsubscribe = onSnapshot(
-      commentsQuery,
-      (snapshot) => {
-        const next: ArticleCommentRecord[] = snapshot.docs.map((docSnap) => {
-          const data = docSnap.data();
-          return {
-            id: docSnap.id,
-            articleId: String(data.articleId || articleId),
-            authorUid: String(data.authorUid || ""),
-            authorName: String(data.authorName || "Anonymous"),
-            authorPhotoURL:
-              typeof data.authorPhotoURL === "string" ? data.authorPhotoURL : undefined,
-            content: String(data.content || ""),
-            createdAt: (data.createdAt as Timestamp | null) ?? null,
-          };
-        });
-
-        // Client-side chronological sort (newest first; pending local writes stay on top)
-        next.sort((a, b) => {
-          const timeA = a.createdAt?.toMillis?.() ?? Number.MAX_SAFE_INTEGER;
-          const timeB = b.createdAt?.toMillis?.() ?? Number.MAX_SAFE_INTEGER;
-          return timeB - timeA;
-        });
-
-        setComments(next);
-        setCommentsLoading(false);
-      },
-      (error) => {
-        setCommentsLoading(false);
-        logFirestoreErrorSafely(error, OperationType.LIST, "articleComments");
-        setEngagementError({
-          message: getFriendlyEngagementError(error, OperationType.LIST),
-          retryAction: () => {
-            setEngagementError(null);
-            setCommentsRetryCount((prev) => prev + 1);
-          },
-        });
-      }
-    );
-
-    return () => unsubscribe();
-  }, [isOpen, articleId, commentsRetryCount]);
-
   // Reset inline error when switching articles or closing modal
   useEffect(() => {
     setEngagementError(null);
   }, [articleId, isOpen]);
 
-  // Atomic Like/Unlike transaction pairing /articleLikes/{articleId}__{uid} & /articleStats/{articleId}
+  // Atomic Like/Unlike transaction pairing /articleLikes/{articleId}__{uid}
+  // and /articleStats/{articleId}. Visitors receive an anonymous Firebase identity
+  // only when they first click Like; no Google sign-in prompt is shown.
   const toggleLike = useCallback(async (): Promise<boolean> => {
-    if (!articleId || !user || !user.emailVerified || likeBusy) {
+    if (!articleId || likeBusy || !isAuthReady) {
       return false;
     }
 
-    const likeId = `${articleId}__${user.uid}`;
-    const likeRef = doc(db, "articleLikes", likeId);
-    const statsRef = doc(db, "articleStats", articleId);
-
     setLikeBusy(true);
     setEngagementError(null);
+
+    let activeUser = user ?? auth.currentUser;
     try {
-      await runTransaction(db, async (tx) => {
+      if (!activeUser) {
+        const credential = await signInAnonymously(auth);
+        activeUser = credential.user;
+      }
+
+      // Keep anonymous users and verified accounts eligible. Do not silently
+      // replace an existing unverified provider account with an anonymous one.
+      if (!activeUser.isAnonymous && !activeUser.emailVerified) {
+        setEngagementError({
+          message: "Please verify your account before liking this tutorial.",
+        });
+        return false;
+      }
+
+      const likeId = `${articleId}__${activeUser.uid}`;
+      const likeRef = doc(db, "articleLikes", likeId);
+      const statsRef = doc(db, "articleStats", articleId);
+
+      const nextHasLiked = await runTransaction(db, async (tx) => {
         const [likeSnap, statsSnap] = await Promise.all([
           tx.get(likeRef),
           tx.get(statsRef),
@@ -450,7 +416,7 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
         if (!likeSnap.exists()) {
           tx.set(likeRef, {
             articleId,
-            userId: user.uid,
+            userId: activeUser.uid,
             createdAt: serverTimestamp(),
           });
 
@@ -471,27 +437,33 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
               updatedAt: serverTimestamp(),
             });
           }
-        } else {
-          tx.delete(likeRef);
-          if (statsSnap.exists()) {
-            const currentLikes =
-              typeof statsSnap.data().likesCount === "number"
-                ? statsSnap.data().likesCount
-                : 0;
-            if (currentLikes > 0) {
-              tx.update(statsRef, {
-                likesCount: currentLikes - 1,
-                updatedAt: serverTimestamp(),
-              });
-            }
+          return true;
+        }
+
+        tx.delete(likeRef);
+        if (statsSnap.exists()) {
+          const currentLikes =
+            typeof statsSnap.data().likesCount === "number"
+              ? statsSnap.data().likesCount
+              : 0;
+          if (currentLikes > 0) {
+            tx.update(statsRef, {
+              likesCount: currentLikes - 1,
+              updatedAt: serverTimestamp(),
+            });
           }
         }
+        return false;
       });
+
+      setHasLiked(nextHasLiked);
       return true;
     } catch (error) {
-      logFirestoreErrorSafely(error, OperationType.WRITE, `articleLikes/${likeId}`);
+      const path = `articleLikes/${articleId}`;
+      logFirestoreErrorSafely(error, OperationType.WRITE, path);
       setEngagementError({
-        message: getFriendlyEngagementError(error, OperationType.UPDATE),
+        message:
+          "Unable to save your like right now. Please check your connection and try again.",
         retryAction: () => {
           void toggleLike();
         },
@@ -500,7 +472,7 @@ export function useTutorialEngagement(articleId: string | null, isOpen: boolean)
     } finally {
       setLikeBusy(false);
     }
-  }, [articleId, user, likeBusy]);
+  }, [articleId, user, likeBusy, isAuthReady]);
 
   // Post a new comment (verified user with synced /users/{uid} profile)
   const postComment = useCallback(

@@ -1,0 +1,49 @@
+name: Firestore Security Rules
+
+on:
+  pull_request:
+    paths:
+      - "firestore.rules"
+      - "firestore.rules.test.ts"
+      - "firebase.json"
+      - "package.json"
+      - ".github/workflows/firestore-rules.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "firestore.rules"
+      - "firestore.rules.test.ts"
+      - "firebase.json"
+      - "package.json"
+      - ".github/workflows/firestore-rules.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    name: Firestore Emulator tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # npm install is temporary until the separate dependency-lockfile phase.
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Run Firestore Security Rules tests
+        run: npm run test:rules
+
+      - name: Production build
+        run: npm run build

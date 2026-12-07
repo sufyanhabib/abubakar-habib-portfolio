@@ -419,7 +419,7 @@ test("a verified user can atomically create and remove a like with its counter",
   });
 
   const statsSnapshot = await assertSucceeds(getDoc(statsRef));
-  assert.equal(statsSnapshot.data().likesCount, 0);
+  assert.equal(statsSnapshot.data()?.likesCount, 0);
   await assertSucceeds(getDoc(likeRef));
 });
 

@@ -114,7 +114,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <FirebaseProvider>
-        <MotionConfig reducedMotion="never">
+        <MotionConfig reducedMotion="user">
           <SoundProvider>
             <BrowserRouter>
               <RouteScrollManager />

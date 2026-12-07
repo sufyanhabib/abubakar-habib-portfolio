@@ -371,7 +371,7 @@ test("unauthenticated users cannot create or increment likes counters", async ()
   );
 });
 
-test("a verified user can atomically create and remove a like with its counter", async () => {
+test("a verified user can atomically add claps and the counter follows", async () => {
   const uid = "verified-reader";
   const db = userDb(uid);
   const articleId = "atomic-story";
@@ -389,7 +389,9 @@ test("a verified user can atomically create and remove a like with its counter",
       transaction.set(likeRef, {
         articleId,
         userId: uid,
+        claps: 1,
         createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
       });
 
       if (!statsSnapshot.exists()) {
@@ -397,11 +399,13 @@ test("a verified user can atomically create and remove a like with its counter",
           articleId,
           views: 0,
           likesCount: 1,
+          uniqueLikers: 1,
           updatedAt: serverTimestamp(),
         });
       } else {
         transaction.update(statsRef, {
           likesCount: statsSnapshot.data().likesCount + 1,
+          uniqueLikers: 1,
           updatedAt: serverTimestamp(),
         });
       }
@@ -421,18 +425,22 @@ test("a verified user can atomically create and remove a like with its counter",
     ]);
 
     if (likeSnapshot.exists() && statsSnapshot.exists()) {
-      transaction.delete(likeRef);
-      const currentLikes = statsSnapshot.data()?.likesCount ?? 0;
+      transaction.update(likeRef, {
+        claps: likeSnapshot.data().claps + 1,
+        updatedAt: serverTimestamp(),
+      });
       transaction.update(statsRef, {
-        likesCount: Math.max(0, currentLikes - 1),
+        likesCount: statsSnapshot.data().likesCount + 1,
+        uniqueLikers: 1,
         updatedAt: serverTimestamp(),
       });
     }
   });
 
   const statsSnapshot = await assertSucceeds(getDoc(statsRef));
-  assert.equal(statsSnapshot.data()?.likesCount, 0);
+  assert.equal(statsSnapshot.data()?.likesCount, 2);
   await assertSucceeds(getDoc(likeRef));
+  await assertFails(deleteDoc(likeRef));
 });
 
 test("a like cannot be written without the matching atomic stats increment", async () => {
@@ -452,7 +460,9 @@ test("a like cannot be written without the matching atomic stats increment", asy
     setDoc(doc(db, "articleLikes", likeId), {
       articleId,
       userId: uid,
+      claps: 1,
       createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     }),
   );
 });
@@ -476,12 +486,15 @@ test("a composite like ID at the maximum supported component lengths is accepted
         transaction.set(likeRef, {
           articleId,
           userId: uid,
+          claps: 1,
           createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
         });
         transaction.set(statsRef, {
           articleId,
           views: 0,
           likesCount: 1,
+          uniqueLikers: 1,
           updatedAt: serverTimestamp(),
         });
       }
@@ -637,7 +650,7 @@ test("unverified users cannot use authenticated engagement writes", async () => 
   );
 });
 
-test("anonymous Firebase users can only create one like and atomically remove it", async () => {
+test("anonymous Firebase users can clap 10 times but cannot exceed the limit", async () => {
   const uid = "anonymous-reader";
   const db = anonymousUserDb(uid);
   const articleId = "anonymous-story";
@@ -645,8 +658,8 @@ test("anonymous Firebase users can only create one like and atomically remove it
   const likeRef = doc(db, "articleLikes", likeId);
   const statsRef = doc(db, "articleStats", articleId);
 
-  await assertSucceeds(
-    runTransaction(db, async (transaction) => {
+  for (let clap = 0; clap < 10; clap += 1) {
+    await assertSucceeds(runTransaction(db, async (transaction) => {
       const [likeSnapshot, statsSnapshot] = await Promise.all([
         transaction.get(likeRef),
         transaction.get(statsRef),
@@ -656,17 +669,30 @@ test("anonymous Firebase users can only create one like and atomically remove it
         transaction.set(likeRef, {
           articleId,
           userId: uid,
+          claps: 1,
           createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
         });
         transaction.set(statsRef, {
           articleId,
           views: 0,
           likesCount: 1,
+          uniqueLikers: 1,
+          updatedAt: serverTimestamp(),
+        });
+      } else if (statsSnapshot.exists()) {
+        transaction.update(likeRef, {
+          claps: likeSnapshot.data().claps + 1,
+          updatedAt: serverTimestamp(),
+        });
+        transaction.update(statsRef, {
+          likesCount: statsSnapshot.data().likesCount + 1,
+          uniqueLikers: statsSnapshot.data().uniqueLikers,
           updatedAt: serverTimestamp(),
         });
       }
-    }),
-  );
+    }));
+  }
 
   const ownLike = await assertSucceeds(getDoc(likeRef));
   assert.equal(ownLike.exists(), true);
@@ -675,44 +701,27 @@ test("anonymous Firebase users can only create one like and atomically remove it
     getDoc(doc(anonymousUserDb("another-anonymous-reader"), "articleLikes", likeId)),
   );
 
-  await assertFails(
-    runTransaction(db, async (transaction) => {
+  await assertFails(runTransaction(db, async (transaction) => {
       const [likeSnapshot, statsSnapshot] = await Promise.all([
         transaction.get(likeRef),
         transaction.get(statsRef),
       ]);
       if (likeSnapshot.exists() && statsSnapshot.exists()) {
-        transaction.set(likeRef, {
-          articleId,
-          userId: uid,
-          createdAt: serverTimestamp(),
+        transaction.update(likeRef, {
+          claps: likeSnapshot.data().claps + 1,
+          updatedAt: serverTimestamp(),
         });
         transaction.update(statsRef, {
           likesCount: statsSnapshot.data().likesCount + 1,
+          uniqueLikers: statsSnapshot.data().uniqueLikers,
           updatedAt: serverTimestamp(),
         });
       }
-    }),
-  );
-
-  await assertSucceeds(
-    runTransaction(db, async (transaction) => {
-      const [likeSnapshot, statsSnapshot] = await Promise.all([
-        transaction.get(likeRef),
-        transaction.get(statsRef),
-      ]);
-      if (likeSnapshot.exists() && statsSnapshot.exists()) {
-        transaction.delete(likeRef);
-        transaction.update(statsRef, {
-          likesCount: statsSnapshot.data().likesCount - 1,
-          updatedAt: serverTimestamp(),
-        });
-      }
-    }),
-  );
+    }));
 
   const finalStats = await assertSucceeds(getDoc(statsRef));
-  assert.equal(finalStats.data()?.likesCount, 0);
-  const removedLike = await assertSucceeds(getDoc(likeRef));
-  assert.equal(removedLike.exists(), false);
+  assert.equal(finalStats.data()?.likesCount, 10);
+  const finalLike = await assertSucceeds(getDoc(likeRef));
+  assert.equal(finalLike.data()?.claps, 10);
 });
+

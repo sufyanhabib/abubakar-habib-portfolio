@@ -48,8 +48,7 @@ jobs:
       - name: Select deterministic npm version
         run: npm install --global npm@10.9.9
 
-      # Generate updated lockfiles in CI, then export them for a reviewed
-      # branch update. Do not push from a GITHUB_TOKEN workflow run.
+      # Regenerate lockfiles in CI and push only after all install, test, and build checks pass.
       - name: Regenerate npm and Bun lockfiles
         if: github.event_name == 'pull_request'
         run: |

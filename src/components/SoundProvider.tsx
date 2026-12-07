@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState, useCallb
 import { Howl } from 'howler';
 
 import exportAsset from '@/assets/sounds/export.mp3';
+import { getStoredValue, setStoredValue } from '@/lib/storage';
 
 interface SoundContextType {
   playClick: () => void;
@@ -23,7 +24,7 @@ const HOVER_SOUND = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAA
 export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isMuted, setIsMuted] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('portfolio-muted') === 'true';
+      return getStoredValue('portfolio-muted') === 'true';
     }
     return false;
   });
@@ -164,7 +165,7 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const toggleMute = useCallback(() => {
     setIsMuted(prev => {
       const newState = !prev;
-      localStorage.setItem('portfolio-muted', String(newState));
+      setStoredValue('portfolio-muted', String(newState));
       
       // If we just unmuted, play a confirmation sound (using the theme-like ramp for "sync")
       if (!newState && audioContext.current) {

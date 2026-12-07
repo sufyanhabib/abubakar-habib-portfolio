@@ -1,16 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Language } from '@/types/tutorial';
+import { getStoredValue, setStoredValue } from '@/lib/storage';
 
 export function usePersistedLanguage(defaultLang: Language = 'hinglish') {
   const [language, setLanguage] = useState<Language>(() => {
     if (typeof window !== 'undefined') {
-      return (localStorage.getItem('preferred_lang') as Language) || defaultLang;
+      return (getStoredValue('preferred_lang') as Language | null) || defaultLang;
     }
     return defaultLang;
   });
 
   useEffect(() => {
-    localStorage.setItem('preferred_lang', language);
+    setStoredValue('preferred_lang', language);
   }, [language]);
 
   const toggleLanguage = () => {

@@ -186,6 +186,7 @@ export function TopicLikeButton({
   const { isMuted } = useSound();
   const theme = resolveTopicTheme(category);
   const [burstId, setBurstId] = useState<number>(0);
+  const [popup, setPopup] = useState<{ id: number; text: "+1" | "MAX" } | null>(null);
 
   const fillRatio = userClicks / MAX_APPRECIATIONS;
   const isMaxed = userClicks >= MAX_APPRECIATIONS;
@@ -200,13 +201,17 @@ export function TopicLikeButton({
 
   const handleClick = () => {
     if (!ready || loading) return;
-    if (isMaxed) {
-      setBurstId((prev) => prev + 1);
-      return;
-    }
-    setBurstId((prev) => prev + 1);
+    if (isMaxed) return;
+
+    const nextClicks = userClicks + 1;
+    const nextBurstId = burstId + 1;
+    setBurstId(nextBurstId);
+    setPopup({
+      id: nextBurstId,
+      text: nextClicks >= MAX_APPRECIATIONS ? "MAX" : "+1",
+    });
     if (!isMuted) {
-      playAscendingPop(userClicks + 1);
+      playAscendingPop(nextClicks);
     }
     onAppreciate();
   };
@@ -233,7 +238,7 @@ export function TopicLikeButton({
         }, ${userClicks} of ${MAX_APPRECIATIONS} given)`}
         title={
           isMaxed
-            ? `Max likes given (${MAX_APPRECIATIONS}/${MAX_APPRECIATIONS})`
+          ? "Maximum claps reached"
             : `Click to like (${userClicks}/${MAX_APPRECIATIONS})`
         }
         className={cn(
@@ -462,17 +467,9 @@ export function TopicLikeButton({
       </motion.button>
 
       <span
-        aria-label={`${userClicks} of ${MAX_APPRECIATIONS} claps given; ${uniqueLikers} ${uniqueLikers === 1 ? "reader" : "readers"}`}
+        aria-label={`${uniqueLikers} ${uniqueLikers === 1 ? "reader" : "readers"}`}
         className="inline-flex items-center gap-1.5 px-1 font-mono text-[10px] tabular-nums text-muted-foreground/80 whitespace-nowrap"
       >
-        {userClicks > 0 && (
-          <span className={cn("font-semibold", isMaxed ? "text-emerald-400" : "text-muted-foreground")}>
-            {userClicks}/{MAX_APPRECIATIONS} claps
-          </span>
-        )}
-        {userClicks > 0 && (
-          <span aria-hidden="true" className="text-muted-foreground/40">·</span>
-        )}
         <Users className="h-3 w-3 shrink-0 text-emerald-500/70" aria-hidden="true" />
         <span>
           {uniqueLikers.toLocaleString()} {uniqueLikers === 1 ? "reader" : "readers"}
@@ -482,16 +479,35 @@ export function TopicLikeButton({
       {/* Floating +1 / MAX micro-indicator */}
       {!shouldReduceMotion && (
         <AnimatePresence>
-          {burstId > 0 && (
+          {popup && (
             <motion.span
-              key={`float-${burstId}`}
-              initial={{ opacity: 0.95, y: 0, scale: 0.85 }}
-              animate={{ opacity: 0, y: -26, scale: 1 }}
+              key={`float-${popup.id}`}
+              aria-hidden="true"
+              initial={{ opacity: 0, y: 3, scale: 0.8 }}
+              animate={
+                shouldReduceMotion
+                  ? { opacity: [1, 0] }
+                  : {
+                      opacity: [0, 1, 1, 0],
+                      y: [3, -6, -14, -25],
+                      scale: [0.8, 1, 1, 0.96],
+                    }
+              }
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.55, ease: "easeOut" }}
-              className="pointer-events-none absolute -top-2 left-4 font-mono text-[10px] font-bold text-emerald-400"
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0.25 }
+                  : { duration: 0.7, times: [0, 0.14, 0.7, 1], ease: "easeOut" }
+              }
+              onAnimationComplete={() => {
+                setPopup((current) => (current?.id === popup.id ? null : current));
+              }}
+              className={cn(
+                "pointer-events-none absolute -top-2 left-3 font-mono text-[10px] font-bold",
+                popup.text === "MAX" ? "text-emerald-300" : "text-emerald-400"
+              )}
             >
-              {isMaxed ? "MAX" : "+1"}
+              {popup.text}
             </motion.span>
           )}
         </AnimatePresence>

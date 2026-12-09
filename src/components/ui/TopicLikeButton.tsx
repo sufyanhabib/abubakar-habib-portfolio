@@ -217,7 +217,17 @@ export function TopicLikeButton({
         type="button"
         onClick={handleClick}
         disabled={!ready || loading}
-        whileTap={shouldReduceMotion || !ready || loading ? undefined : { scale: 0.94 }}
+        whileHover={
+          shouldReduceMotion || !ready || loading
+            ? undefined
+            : { scale: 1.025, y: -1 }
+        }
+        whileTap={
+          shouldReduceMotion || !ready || loading
+            ? undefined
+            : { scale: 0.96, y: 0 }
+        }
+        transition={{ type: "spring", stiffness: 520, damping: 24 }}
         aria-label={`Like this tutorial (${totalCount} ${
           totalCount === 1 ? "like" : "likes"
         }, ${userClicks} of ${MAX_APPRECIATIONS} given)`}
@@ -227,11 +237,11 @@ export function TopicLikeButton({
             : `Click to like (${userClicks}/${MAX_APPRECIATIONS})`
         }
         className={cn(
-          "group relative cursor-pointer inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border transition-all duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60",
-          "disabled:cursor-not-allowed disabled:opacity-60",
+          "group relative cursor-pointer inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 py-2.5 shadow-sm backdrop-blur-sm transition-[background-color,border-color,box-shadow,color] duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          "disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none",
           userClicks > 0
-            ? "bg-emerald-500/[0.08] border-emerald-500/35 text-foreground shadow-[0_0_24px_rgba(16,185,129,0.12)]"
-            : "bg-muted/25 border-border/60 text-muted-foreground hover:border-emerald-500/40 hover:text-foreground"
+            ? "bg-gradient-to-b from-emerald-400/[0.14] to-emerald-500/[0.06] border-emerald-400/40 text-foreground shadow-[0_4px_20px_rgba(16,185,129,0.12)] hover:border-emerald-300/60 hover:shadow-[0_6px_26px_rgba(16,185,129,0.2)]"
+            : "bg-gradient-to-b from-background/90 to-muted/35 border-border/70 text-muted-foreground hover:border-emerald-400/50 hover:text-foreground hover:shadow-[0_6px_22px_rgba(16,185,129,0.12)]"
         )}
       >
         {/* Universal Progressive-Fill Heart + Category Burst Stage */}
@@ -497,4 +507,5 @@ export function TopicLikeButton({
     </div>
   );
 }
+
 

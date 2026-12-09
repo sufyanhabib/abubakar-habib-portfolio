@@ -40,9 +40,9 @@ export function TutorialModal({
 }: TutorialModalProps) {
   // Record live views and manage anonymous/verified tutorial engagement.
   const {
-    hasLiked,
+    likesGiven,
     likeBusy,
-    toggleLike,
+    incrementLike,
     engagementError,
     likeReady,
   } = useTutorialEngagement(article?.id ?? null, isOpen);
@@ -289,11 +289,13 @@ export function TutorialModal({
                   <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
                     <div className="flex flex-col items-start gap-2">
                       <TopicLikeButton
-                        hasLiked={hasLiked}
+                        category={article.meta.category}
                         count={liveLikes}
+                        uniqueLikers={stats?.uniqueLikers ?? 0}
+                        userClicks={likesGiven}
                         loading={likeBusy}
                         ready={likeReady}
-                        onToggle={() => void toggleLike()}
+                        onAppreciate={() => void incrementLike()}
                       />
                       {engagementError && (
                         <p
@@ -386,3 +388,4 @@ export function TutorialModal({
 
   return createPortal(modalContent, document.body);
 }
+

@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 9775)
-Total output lines: 711
-
 import React, { useRef, useState } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { NinjaProfileCard } from '@/components/ninja-card/NinjaProfileCard';
@@ -318,7 +315,119 @@ export const NinjaProfilePage: React.FC = () => {
              initial={{ opacity: 0, x: -30 }}
              whileInView={{ opacity: 1, x: 0 }}
              viewport={{ once: true }}
-             className=…1775 tokens truncated…8px] font-mono text-[#00FF9F] tracking-[0.2em]">
+             className="relative space-y-8"
+          >
+            <div className="space-y-4">
+              <div className="inline-flex items-center gap-2 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[8px] font-mono uppercase tracking-widest text-white/40">
+                <Shield className="w-2 h-2" />
+                Active_Dossier_Link
+              </div>
+              <h2 className="group relative text-fluid-h2 font-display font-black text-white tracking-widest uppercase italic -skew-x-12">
+                The <span className="text-[#00FF9F]">Dossier</span>
+              </h2>
+              <div className="h-1 w-32 sm:w-48 bg-[#00FF9F] shadow-[0_0_10px_#00FF9F]" />
+            </div>
+            
+            <p className="text-slate-400 font-mono text-sm leading-loose">
+              Operating out of the Shadow Leaf network, this operative has mastered the art of high-concurrency systems and fluid interface transformations. 
+              Known for precision in complex data extractions and the tactical application of modern frontend frameworks.
+            </p>
+
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              {[
+                { label: "Village", value: "Konohagakure", icon: Shield },
+                { label: "Rank", value: "Early Jōnin", icon: Award },
+                { label: "Specialization", value: "System Architecture", icon: Target },
+                { label: "Affinities", value: "Lightning / Water", icon: Zap },
+              ].map((item, i) => (
+                <div key={i} className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white/5 border border-white/10 space-y-1.5 sm:space-y-2 group hover:border-[#00FF9F]/30 transition-all">
+                  <div className="flex items-center gap-1.5 sm:gap-2 text-white/40">
+                    <item.icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                    <span className="text-[8px] sm:text-[9px] font-mono uppercase tracking-widest">{item.label}</span>
+                  </div>
+                  <p className="text-3xs sm:text-xs font-bold text-white uppercase tracking-tight break-words">{item.value}</p>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          <div className="flex justify-center lg:justify-end">
+            <NinjaProfileCard className="w-full max-w-xl" />
+          </div>
+        </div>
+      </section>
+
+      {/* 2.5 Latest Directives (Official Site News Vibes) */}
+      <section className="relative py-24 px-6 overflow-hidden bg-[#020617]">
+        {/* Bottom-Right Background Ornament */}
+        <motion.img 
+          initial={{ opacity: 0, scale: 0.9, x: 50 }}
+          whileInView={{ opacity: 0.25, scale: 1.1, x: 0 }}
+          transition={{ duration: 1.5 }}
+          src={SHINOBI_IMAGES.sections.special}
+          className="absolute -right-20 bottom-0 w-[90vw] sm:w-[500px] lg:w-[700px] grayscale pointer-events-none opacity-60"
+        />
+
+        <div className="container-responsive space-y-12">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 border-b-4 border-[#00FF9F] pb-8">
+            <div className="space-y-2">
+              <span className="text-[#00FF9F] font-mono text-xs uppercase tracking-[0.5em]">// ARCHIVE_UPDATES</span>
+              <h2 className="text-fluid-h2 font-display font-black text-white uppercase italic -skew-x-6 leading-none">Latest <br /> <span className="text-white/20">Directives</span></h2>
+            </div>
+            <div className="flex items-center gap-4 text-white/40 font-mono text-[10px] uppercase tracking-widest bg-white/5 px-4 py-2 rounded-lg border border-white/10 italic">
+              <Activity className="w-3 h-3 text-[#00FF9F] animate-pulse" />
+              Real-time_Sync_Active
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16 sm:mt-24">
+            {[
+              { id: "01", title: "Project Phoenix Launch", category: "S-RANK", date: "20.APR.26", desc: "Initiating the next generation of cloud-based jutsu protocols." },
+              { id: "02", title: "State Fluidity Patch", category: "TECHNICAL", date: "18.APR.26", desc: "Optimizing the chakra flow across multi-region data nodes." },
+              { id: "03", title: "Village Security Audit", category: "SECURITY", date: "15.APR.26", desc: "Strengthening the perimeter seals against unauthorized chakra leaks." },
+            ].map((directive, i) => (
+              <motion.div
+                key={directive.id}
+                initial={{ opacity: 0, scale: 0.95 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                whileHover={{ y: -10 }}
+                transition={{ delay: i * 0.1 }}
+                className="group relative h-full flex flex-col p-8 bg-white/5 border-2 border-white/5 hover:border-[#00FF9F] transition-all duration-500 rounded-2xl overflow-hidden"
+              >
+                <div className="absolute top-0 right-0 p-4 font-display font-black text-6xl text-white/5 group-hover:text-[#00FF9F]/10 transition-colors uppercase italic -skew-x-12">{directive.id}</div>
+                <div className="relative z-10 space-y-6 flex-1 flex flex-col">
+                  <div className="flex justify-between items-center">
+                    <span className="px-2 py-0.5 bg-[#00FF9F]/10 border border-[#00FF9F]/20 text-[8px] font-mono text-[#00FF9F] tracking-[0.2em]">{directive.category}</span>
+                    <span className="text-[10px] font-mono text-white/20">{directive.date}</span>
+                  </div>
+                  <h4 className="text-2xl font-display font-bold text-white uppercase leading-tight group-hover:text-[#00FF9F] transition-colors">{directive.title}</h4>
+                  <p className="text-xs text-white/40 font-mono leading-relaxed flex-1">{directive.desc}</p>
+                </div>
+                {/* Decorative Pattern */}
+                <div className="absolute bottom-0 right-0 w-32 h-32 bg-[radial-gradient(#00FF9F_1px,transparent_1px)] bg-[size:10px_10px] opacity-10" />
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Narrative Chronicles (Interactive Story) */}
+      <section className="relative py-24 px-6">
+        <div className="max-w-5xl mx-auto space-y-32">
+          {STORY_SECTIONS.map((section, index) => (
+            <motion.div
+              key={section.id}
+              initial={{ opacity: 0, y: 50 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-100px" }}
+              className={cn(
+                "flex flex-col gap-12 items-center",
+                index % 2 === 0 ? "lg:flex-row-reverse" : "lg:flex-row"
+              )}
+            >
+              <div className="flex-1 space-y-6">
+                <div className="flex items-center gap-4">
+                  <div className="px-2 py-0.5 rounded bg-[#00FF9F]/10 border border-[#00FF9F]/20 text-[8px] font-mono text-[#00FF9F] tracking-[0.2em]">
                     {section.label}
                   </div>
                   <div className="h-px flex-1 bg-white/5" />
@@ -599,4 +708,3 @@ export const NinjaProfilePage: React.FC = () => {
     </div>
   );
 };
-

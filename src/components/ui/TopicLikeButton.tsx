@@ -248,7 +248,7 @@ export function TopicLikeButton({
         }
         className={cn(
           "group relative cursor-pointer inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-2 shadow-sm backdrop-blur-sm transition-[background-color,border-color,box-shadow,color] duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-          "disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none",
+          "disabled:cursor-pointer disabled:opacity-60 disabled:shadow-none",
           userClicks > 0
             ? "bg-gradient-to-b from-emerald-400/[0.14] to-emerald-500/[0.06] border-emerald-400/40 text-foreground shadow-[0_4px_20px_rgba(16,185,129,0.12)] hover:border-emerald-300/60 hover:shadow-[0_6px_26px_rgba(16,185,129,0.2)]"
             : "bg-gradient-to-b from-background/90 to-muted/35 border-border/70 text-muted-foreground hover:border-emerald-400/50 hover:text-foreground hover:shadow-[0_6px_22px_rgba(16,185,129,0.12)]"
@@ -500,8 +500,8 @@ export function TopicLikeButton({
             exit={{ opacity: 0 }}
             transition={
               shouldReduceMotion
-                ? { duration: 0.25 }
-                : { duration: 0.7, times: [0, 0.14, 0.7, 1], ease: "easeOut" }
+                ? { duration: 0.65 }
+                : { duration: 1.35, times: [0, 0.1, 0.78, 1], ease: "easeOut" }
             }
             onAnimationComplete={() => {
               setPopup((current) => (current?.id === popup.id ? null : current));

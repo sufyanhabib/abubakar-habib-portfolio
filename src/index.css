@@ -45,6 +45,12 @@
     --font-size-h4: clamp(1.5rem, 0.8rem + 2.5vw, 2.5rem);
   }
 
+  a,
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
   body {
     @apply bg-background text-foreground;
     font-size: var(--font-size-base);
@@ -503,3 +509,4 @@
     color: oklch(0.985 0 0);
   }
 }
+

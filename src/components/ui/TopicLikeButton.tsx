@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Users } from "lucide-react";
+import useSoundEffect from "use-sound";
 import { useSound } from "@/components/SoundProvider";
 import { cn } from "@/lib/utils";
 
@@ -31,109 +32,6 @@ function resolveTopicTheme(category?: string): TopicTheme {
       return "ai";
     default:
       return "tutorials";
-  }
-}
-
-// 10-note ascending major pentatonic scale (C4 -> A5)
-const ASCENDING_SCALE_HZ = [
-  261.63,
-  293.66,
-  329.63,
-  392.0,
-  440.0,
-  523.25,
-  587.33,
-  659.25,
-  783.99,
-  880.0,
-] as const;
-
-// Celebratory 3-note ascending arpeggio (C5 -> E5 -> G5) for max click
-const MAX_ARPEGGIO_HZ = [523.25, 659.25, 783.99] as const;
-
-// Lightweight singleton Web Audio API context (zero external audio files)
-let sharedAudioCtx: AudioContext | null = null;
-
-function getAudioContext(): AudioContext | null {
-  if (typeof window === "undefined") return null;
-  try {
-    if (!sharedAudioCtx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as Window & { webkitAudioContext?: typeof AudioContext })
-          .webkitAudioContext;
-      if (!AudioCtx) return null;
-      sharedAudioCtx = new AudioCtx();
-    }
-    return sharedAudioCtx;
-  } catch {
-    return null;
-  }
-}
-
-function playAscendingPop(clickCount: number): void {
-  try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const triggerTone = () => {
-      const now = ctx.currentTime;
-      const clamped = Math.max(1, Math.min(MAX_APPRECIATIONS, clickCount));
-      const progress = (clamped - 1) / (MAX_APPRECIATIONS - 1);
-      const peakGain = 0.08 + progress * 0.1; // 0.08 (click 1) -> 0.18 (click 10)
-
-      if (clamped >= MAX_APPRECIATIONS) {
-        // Bright, celebratory 3-note ascending arpeggio (C5 -> E5 -> G5)
-        MAX_ARPEGGIO_HZ.forEach((freq, idx) => {
-          const start = now + idx * 0.065;
-          const duration = idx === MAX_ARPEGGIO_HZ.length - 1 ? 0.28 : 0.16;
-          const notePeak = idx === MAX_ARPEGGIO_HZ.length - 1 ? 0.18 : 0.14;
-
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, start);
-          osc.frequency.exponentialRampToValueAtTime(freq * 1.03, start + 0.05);
-
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.linearRampToValueAtTime(notePeak, start + 0.01);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(start);
-          osc.stop(start + duration + 0.015);
-        });
-        return;
-      }
-
-      // Crisp bubbly pop with upward pitch-bend (freq -> freq * 1.18 over 0.06s)
-      const baseFreq = ASCENDING_SCALE_HZ[clamped - 1];
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(baseFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.18, now + 0.06);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    };
-
-    if (ctx.state === "suspended") {
-      void ctx.resume().then(triggerTone).catch(() => {});
-    } else {
-      triggerTone();
-    }
-  } catch {
-    // Never throw on restricted browsers
   }
 }
 
@@ -184,6 +82,19 @@ export function TopicLikeButton({
   const uid = useId().replace(/:/g, "");
   const shouldReduceMotion = useReducedMotion();
   const { isMuted } = useSound();
+  const [playClap] = useSoundEffect("/assets/aistudio/switch-on_9855631d.mp3", {
+    volume: 0.16,
+    soundEnabled: !isMuted,
+    interrupt: true,
+  });
+  const [playMaxClap] = useSoundEffect(
+    "/assets/aistudio/enable-sound_8048dea4.mp3",
+    {
+      volume: 0.2,
+      soundEnabled: !isMuted,
+      interrupt: true,
+    },
+  );
   const theme = resolveTopicTheme(category);
   const [burstId, setBurstId] = useState<number>(0);
   const [popup, setPopup] = useState<{ id: number; text: "+1" | "MAX" } | null>(null);
@@ -215,8 +126,13 @@ export function TopicLikeButton({
       id: nextBurstId,
       text: nextClicks >= MAX_APPRECIATIONS ? "MAX" : "+1",
     });
-    if (!isMuted) {
-      playAscendingPop(nextClicks);
+    if (nextClicks >= MAX_APPRECIATIONS) {
+      playMaxClap();
+    } else {
+      playClap({
+        playbackRate:
+          0.9 + ((nextClicks - 1) / (MAX_APPRECIATIONS - 1)) * 0.45,
+      });
     }
     onAppreciate();
   };

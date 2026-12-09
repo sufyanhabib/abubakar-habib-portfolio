@@ -201,7 +201,12 @@ export function TopicLikeButton({
 
   const handleClick = () => {
     if (!ready || loading) return;
-    if (isMaxed) return;
+    if (isMaxed) {
+      const nextBurstId = burstId + 1;
+      setBurstId(nextBurstId);
+      setPopup({ id: nextBurstId, text: "MAX" });
+      return;
+    }
 
     const nextClicks = userClicks + 1;
     const nextBurstId = burstId + 1;
@@ -477,41 +482,39 @@ export function TopicLikeButton({
       </span>
 
       {/* Floating +1 / MAX micro-indicator */}
-      {!shouldReduceMotion && (
-        <AnimatePresence>
-          {popup && (
-            <motion.span
-              key={`float-${popup.id}`}
-              aria-hidden="true"
-              initial={{ opacity: 0, y: 3, scale: 0.8 }}
-              animate={
-                shouldReduceMotion
-                  ? { opacity: [1, 0] }
-                  : {
-                      opacity: [0, 1, 1, 0],
-                      y: [3, -6, -14, -25],
-                      scale: [0.8, 1, 1, 0.96],
-                    }
-              }
-              exit={{ opacity: 0 }}
-              transition={
-                shouldReduceMotion
-                  ? { duration: 0.25 }
-                  : { duration: 0.7, times: [0, 0.14, 0.7, 1], ease: "easeOut" }
-              }
-              onAnimationComplete={() => {
-                setPopup((current) => (current?.id === popup.id ? null : current));
-              }}
-              className={cn(
-                "pointer-events-none absolute -top-2 left-3 font-mono text-[10px] font-bold",
-                popup.text === "MAX" ? "text-emerald-300" : "text-emerald-400"
-              )}
-            >
-              {popup.text}
-            </motion.span>
-          )}
-        </AnimatePresence>
-      )}
+      <AnimatePresence>
+        {popup && (
+          <motion.span
+            key={`float-${popup.id}`}
+            aria-hidden="true"
+            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 3, scale: 0.8 }}
+            animate={
+              shouldReduceMotion
+                ? { opacity: [1, 0] }
+                : {
+                    opacity: [0, 1, 1, 0],
+                    y: [3, -6, -14, -25],
+                    scale: [0.8, 1, 1, 0.96],
+                  }
+            }
+            exit={{ opacity: 0 }}
+            transition={
+              shouldReduceMotion
+                ? { duration: 0.25 }
+                : { duration: 0.7, times: [0, 0.14, 0.7, 1], ease: "easeOut" }
+            }
+            onAnimationComplete={() => {
+              setPopup((current) => (current?.id === popup.id ? null : current));
+            }}
+            className={cn(
+              "pointer-events-none absolute -top-2 left-3 font-mono text-[10px] font-bold",
+              popup.text === "MAX" ? "text-emerald-300" : "text-emerald-400"
+            )}
+          >
+            {popup.text}
+          </motion.span>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

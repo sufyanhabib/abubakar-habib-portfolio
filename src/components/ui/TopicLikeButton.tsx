@@ -212,7 +212,7 @@ export function TopicLikeButton({
   };
 
   return (
-    <div className={cn("relative inline-flex items-center", className)}>
+    <div className={cn("relative inline-flex flex-col items-start gap-1.5", className)}>
       <motion.button
         type="button"
         onClick={handleClick}
@@ -237,7 +237,7 @@ export function TopicLikeButton({
             : `Click to like (${userClicks}/${MAX_APPRECIATIONS})`
         }
         className={cn(
-          "group relative cursor-pointer inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 py-2.5 shadow-sm backdrop-blur-sm transition-[background-color,border-color,box-shadow,color] duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          "group relative cursor-pointer inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-2 shadow-sm backdrop-blur-sm transition-[background-color,border-color,box-shadow,color] duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           "disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none",
           userClicks > 0
             ? "bg-gradient-to-b from-emerald-400/[0.14] to-emerald-500/[0.06] border-emerald-400/40 text-foreground shadow-[0_4px_20px_rgba(16,185,129,0.12)] hover:border-emerald-300/60 hover:shadow-[0_6px_26px_rgba(16,185,129,0.2)]"
@@ -452,40 +452,32 @@ export function TopicLikeButton({
           )}
         </span>
 
-        {/* Visible Count + Clear Like/Likes Label & Unique Readers */}
-        <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold tabular-nums tracking-wider text-foreground whitespace-nowrap">
-          <span>
-            {totalCount.toLocaleString()}{" "}
-            <span className="text-muted-foreground font-normal">
-              {totalCount === 1 ? "Like" : "Likes"}
-            </span>
-          </span>
-          <span aria-hidden="true" className="text-muted-foreground/40">
-            ·
-          </span>
-          <span className="inline-flex items-center gap-1 text-[11px] font-normal text-muted-foreground/85">
-            <Users className="w-3 h-3 text-emerald-500/70 shrink-0" aria-hidden="true" />
-            <span>
-              {uniqueLikers.toLocaleString()}{" "}
-              {uniqueLikers === 1 ? "reader" : "readers"}
-            </span>
+        {/* Compact like count; engagement details sit on a quieter second line. */}
+        <span className="inline-flex items-baseline gap-1 font-mono text-xs font-semibold tabular-nums text-foreground whitespace-nowrap">
+          <span>{totalCount.toLocaleString()}</span>
+          <span className="text-[11px] font-normal text-muted-foreground">
+            {totalCount === 1 ? "Like" : "Likes"}
           </span>
         </span>
+      </motion.button>
 
-        {/* Subtle progress badge once clicked */}
+      <span
+        aria-label={`${userClicks} of ${MAX_APPRECIATIONS} claps given; ${uniqueLikers} ${uniqueLikers === 1 ? "reader" : "readers"}`}
+        className="inline-flex items-center gap-1.5 px-1 font-mono text-[10px] tabular-nums text-muted-foreground/80 whitespace-nowrap"
+      >
         {userClicks > 0 && (
-          <span
-            className={cn(
-              "font-mono text-[10px] tabular-nums px-1.5 py-0.5 rounded-md border transition-colors",
-              isMaxed
-                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
-                : "bg-foreground/[0.04] border-foreground/10 text-muted-foreground"
-            )}
-          >
-            +{userClicks}
+          <span className={cn("font-semibold", isMaxed ? "text-emerald-400" : "text-muted-foreground")}>
+            {userClicks}/{MAX_APPRECIATIONS} claps
           </span>
         )}
-      </motion.button>
+        {userClicks > 0 && (
+          <span aria-hidden="true" className="text-muted-foreground/40">·</span>
+        )}
+        <Users className="h-3 w-3 shrink-0 text-emerald-500/70" aria-hidden="true" />
+        <span>
+          {uniqueLikers.toLocaleString()} {uniqueLikers === 1 ? "reader" : "readers"}
+        </span>
+      </span>
 
       {/* Floating +1 / MAX micro-indicator */}
       {!shouldReduceMotion && (

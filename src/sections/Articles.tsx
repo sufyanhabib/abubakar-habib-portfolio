@@ -1,6 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Eye, Heart, Languages, Sparkles } from "lucide-react";
-import { useSound } from "@/components/SoundProvider";
 import { Button } from "@/components/ui/button";
 import { Suspense, lazy, useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -25,7 +24,6 @@ export function Articles() {
     includeDrafts: false,
     loadProjects: false,
   });
-  const { playClick } = useSound();
   const statsMap = useAllArticleStats();
 
   const { slug } = useParams<{ slug?: string }>();
@@ -65,10 +63,9 @@ export function Articles() {
 
   const handleOpenArticle = useCallback(
     (article: Article) => {
-      playClick();
       navigate(`/articles/${encodeURIComponent(getArticleSlug(article))}`);
     },
-    [navigate, playClick]
+    [navigate]
   );
 
   const handleCloseArticle = useCallback(() => {
@@ -91,7 +88,6 @@ export function Articles() {
 
   const toggleLanguage = () => {
     setLanguage((prev) => (prev === "hinglish" ? "english" : "hinglish"));
-    playClick();
   };
 
   const getArticleViews = (article: Article) =>
@@ -138,9 +134,10 @@ export function Articles() {
           >
             <button
               type="button"
+              data-sound="select"
+              aria-pressed={language === "hinglish"}
               onClick={() => {
                 setLanguage("hinglish");
-                playClick();
               }}
               className={`cursor-pointer px-4 py-1.5 rounded-full text-xs font-mono font-medium transition-all ${
                 language === "hinglish"
@@ -152,9 +149,10 @@ export function Articles() {
             </button>
             <button
               type="button"
+              data-sound="select"
+              aria-pressed={language === "english"}
               onClick={() => {
                 setLanguage("english");
-                playClick();
               }}
               className={`cursor-pointer px-4 py-1.5 rounded-full text-xs font-mono font-medium transition-all ${
                 language === "english"
@@ -173,9 +171,10 @@ export function Articles() {
             <button
               key={cat}
               type="button"
+              data-sound="select"
+              aria-pressed={activeCategory === cat}
               onClick={() => {
                 setActiveCategory(cat);
-                playClick();
               }}
               className={`cursor-pointer px-4 py-1.5 rounded-full text-xs font-mono transition-all border ${
                 activeCategory === cat
@@ -214,6 +213,7 @@ export function Articles() {
 
                 <button
                   type="button"
+                  data-sound="select"
                   onClick={toggleLanguage}
                   className="cursor-pointer inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-foreground/[0.04] border border-foreground/10 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
                 >
@@ -342,3 +342,4 @@ export function Articles() {
     </section>
   );
 }
+

@@ -456,6 +456,7 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
                   <button 
                     key={i} 
                     type="button"
+                    data-sound="manual"
                     id={isWater ? "elemental-cache-water-release-btn" : `elemental-cache-btn-${i}`}
                     onClick={() => handleNatureClick(type.name, type.onAction)}
                     aria-busy={isWaterButtonActive}
@@ -540,6 +541,7 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
 
             <button
               onClick={handleLevelUp}
+              data-sound="manual"
               disabled={isLevelingUp}
               className={cn(
                 "w-full py-4 rounded-xl font-display font-bold text-xs tracking-[0.3em] uppercase transition-all duration-500 relative overflow-hidden group/levelup",
@@ -568,3 +570,4 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
     </div>
   );
 };
+

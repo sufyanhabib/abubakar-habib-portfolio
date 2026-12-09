@@ -121,6 +121,7 @@ export const NinjaProfilePage: React.FC = () => {
             <button 
               type="button"
               onClick={toggleMute}
+              data-sound="manual"
               className="cursor-pointer p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all text-white/40 hover:text-[#00FF9F]"
               title={isMuted ? "Unmute" : "Mute"}
               aria-label={isMuted ? "Unmute audio" : "Mute audio"}
@@ -234,6 +235,7 @@ export const NinjaProfilePage: React.FC = () => {
             >
               <button 
                 onClick={handleExport}
+                data-sound="manual"
                 disabled={isExporting}
                 className="group relative px-6 py-3 rounded-xl bg-white text-[#020617] font-display font-bold text-xs uppercase tracking-[0.2em] overflow-hidden transition-all hover:bg-[#00FF9F] hover:shadow-[0_0_30px_rgba(0,255,159,0.3)] disabled:opacity-70 disabled:cursor-pointer"
               >
@@ -708,3 +710,4 @@ export const NinjaProfilePage: React.FC = () => {
     </div>
   );
 };
+

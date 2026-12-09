@@ -27,7 +27,7 @@ export function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { isMuted, toggleMute, playClick } = useSound();
+  const { isMuted, toggleMute } = useSound();
 
   const handleAudioToggle = useCallback(() => {
     setAudioPulseKey((k) => k + 1);
@@ -106,20 +106,18 @@ export function Navbar() {
   const handleLinkClick = useCallback(
     (e: React.MouseEvent, id: string) => {
       e.preventDefault();
-      playClick();
       navigateToSection(id);
     },
-    [playClick, navigateToSection]
+    [navigateToSection]
   );
 
   const handleMobileLinkClick = useCallback(
     (e: React.MouseEvent, id: string) => {
       e.preventDefault();
       setIsMobileMenuOpen(false);
-      playClick();
       navigateToSection(id);
     },
-    [playClick, navigateToSection]
+    [navigateToSection]
   );
 
   return (
@@ -184,6 +182,7 @@ export function Navbar() {
             <motion.button
               type="button"
               onClick={handleAudioToggle}
+              data-sound="manual"
               whileTap={{ scale: 0.88 }}
               whileHover={{ scale: 1.06 }}
               transition={{ type: "spring", stiffness: 450, damping: 24 }}
@@ -248,6 +247,7 @@ export function Navbar() {
           <motion.button
             type="button"
             onClick={handleAudioToggle}
+            data-sound="manual"
             whileTap={{ scale: 0.88 }}
             transition={{ type: "spring", stiffness: 450, damping: 24 }}
             className="p-2 rounded-full hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground w-10 h-10 flex items-center justify-center relative overflow-hidden shrink-0 cursor-pointer"
@@ -298,7 +298,6 @@ export function Navbar() {
             className="w-11 h-11 flex items-center justify-center rounded-full bg-foreground/5 hover:bg-foreground/10 active:scale-95 transition-all text-foreground shrink-0 focus:outline-none focus:ring-2 focus:ring-primary"
             onClick={() => {
               setIsMobileMenuOpen(!isMobileMenuOpen);
-              playClick();
             }}
             aria-label={isMobileMenuOpen ? "Close main navigation menu" : "Open main navigation menu"}
             aria-expanded={isMobileMenuOpen}
@@ -401,3 +400,4 @@ export function Navbar() {
     </nav>
   );
 }
+

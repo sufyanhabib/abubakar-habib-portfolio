@@ -142,6 +142,7 @@ export function TopicLikeButton({
       <motion.button
         type="button"
         onClick={handleClick}
+        data-sound="manual"
         disabled={!ready || loading}
         whileHover={
           shouldReduceMotion || !ready || loading
@@ -434,5 +435,6 @@ export function TopicLikeButton({
     </div>
   );
 }
+
 
 

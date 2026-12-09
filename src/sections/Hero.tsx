@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Github, Linkedin, Mail, Codepen, ArrowRight, SlidersHorizontal, X } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
 import { useRef, useState, Suspense, lazy } from "react";
-import { useSound } from "@/components/SoundProvider";
 import { DitherVectorCanvas } from "@/components/DitherVectorCanvas";
 import { TonalWaveDivider } from "@/components/ui/TonalWaveDivider";
 
@@ -13,7 +12,6 @@ export function Hero() {
   const { identity } = portfolioData;
   const containerRef = useRef<HTMLElement>(null);
   const shouldReduceMotion = useReducedMotion();
-  const { playClick } = useSound();
   const [isControlsOpen, setIsControlsOpen] = useState(false);
 
   const { scrollYProgress } = useScroll({
@@ -85,7 +83,6 @@ export function Hero() {
               type="button"
               onClick={() => {
                 setIsControlsOpen(true);
-                playClick();
               }}
               initial={{ opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -104,7 +101,6 @@ export function Hero() {
               type="button"
               onClick={() => {
                 setIsControlsOpen(false);
-                playClick();
               }}
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -320,3 +316,4 @@ export function Hero() {
     </section>
   );
 }
+

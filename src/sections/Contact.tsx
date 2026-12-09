@@ -61,7 +61,7 @@ export function Contact() {
       });
       playUiSound("error");
     },
-    []
+    [playUiSound]
   );
 
   const submitMessage = async () => {

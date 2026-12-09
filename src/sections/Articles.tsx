@@ -259,6 +259,7 @@ export function Articles() {
 
                 <Button
                   type="button"
+                  data-sound="read"
                   className="cursor-pointer rounded-full bg-primary text-primary-foreground hover:opacity-90 px-6 h-10 text-xs font-mono uppercase tracking-wider"
                   onClick={() => handleOpenArticle(featuredArticle)}
                 >
@@ -282,6 +283,7 @@ export function Articles() {
               >
                 <button
                   type="button"
+                  data-sound="read"
                   onClick={() => handleOpenArticle(article)}
                   className="relative flex-1 w-full bg-foreground/[0.02] hover:bg-foreground/[0.04] border border-foreground/10 rounded-3xl p-6 sm:p-7 transition-all duration-300 flex flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   aria-label={`Read tutorial: ${article.title[language]}`}

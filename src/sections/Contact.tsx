@@ -12,6 +12,7 @@ import {
 import { Section } from "@/components/Section";
 import { portfolioData } from "@/data/portfolio";
 import { Button } from "@/components/ui/button";
+import { useSound } from "@/components/SoundProvider";
 import {
   BLUEPRINT_LIMITS,
   db,
@@ -30,6 +31,7 @@ interface InlineContactError {
 
 export function Contact() {
   const { identity } = portfolioData;
+  const { playUiSound } = useSound();
 
   const [senderName, setSenderName] = useState("");
   const [senderEmail, setSenderEmail] = useState("");
@@ -57,6 +59,7 @@ export function Contact() {
         message: getFriendlyFirebaseError(error, { scope: "contact", operationType }),
         retryAction,
       });
+      playUiSound("error");
     },
     []
   );
@@ -77,6 +80,7 @@ export function Contact() {
       .slice(0, BLUEPRINT_LIMITS.contactMessage.messageMax);
 
     if (trimmedName.length < BLUEPRINT_LIMITS.contactMessage.senderNameMin) {
+      playUiSound("error");
       setValidationError(
         `Name must be at least ${BLUEPRINT_LIMITS.contactMessage.senderNameMin} characters.`
       );
@@ -87,11 +91,13 @@ export function Contact() {
       trimmedEmail.length < BLUEPRINT_LIMITS.email.minLength ||
       !BLUEPRINT_LIMITS.email.pattern.test(trimmedEmail)
     ) {
+      playUiSound("error");
       setValidationError("Please enter a valid email address.");
       return;
     }
 
     if (trimmedMessage.length < BLUEPRINT_LIMITS.contactMessage.messageMin) {
+      playUiSound("error");
       setValidationError(
         `Message must be at least ${BLUEPRINT_LIMITS.contactMessage.messageMin} characters.`
       );
@@ -138,6 +144,7 @@ export function Contact() {
       setSenderEmail("");
       setMessage("");
       setSentNotice(true);
+      playUiSound("success");
     } catch (error) {
       reportFirestoreFailure(error, OperationType.CREATE, "contactMessages", () => {
         void submitMessage();
@@ -344,6 +351,7 @@ export function Contact() {
 
             <Button
               type="submit"
+              data-sound="click"
               size="lg"
               disabled={submitting}
               className="w-full rounded-xl py-6 text-xs font-medium uppercase tracking-widest"
@@ -357,3 +365,4 @@ export function Contact() {
     </Section>
   );
 }
+

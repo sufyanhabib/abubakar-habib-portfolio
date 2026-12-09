@@ -456,7 +456,7 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
                   <button 
                     key={i} 
                     type="button"
-                    data-sound="manual"
+                    data-sound={isWater ? "play" : "manual"}
                     id={isWater ? "elemental-cache-water-release-btn" : `elemental-cache-btn-${i}`}
                     onClick={() => handleNatureClick(type.name, type.onAction)}
                     aria-busy={isWaterButtonActive}

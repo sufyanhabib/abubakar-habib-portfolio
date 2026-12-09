@@ -125,6 +125,7 @@ export function TutorialModal({
               <Button
                 variant="ghost"
                 size="sm"
+                data-sound="stop"
                 className="cursor-pointer rounded-2xl hover:bg-muted/50 group/back px-3"
                 onClick={onClose}
               >

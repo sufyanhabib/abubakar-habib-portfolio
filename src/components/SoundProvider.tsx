@@ -34,16 +34,16 @@ const SOUND_ASSETS = {
 type UiSoundId = "hover" | "click" | "navigate" | "read" | "selectOn" | "selectOff" | "play" | "stop" | "success" | "error";
 
 const UI_SPRITES: Record<UiSoundId, [number, number]> = {
-  hover: [0, 110],
-  click: [150, 130],
-  navigate: [320, 190],
-  read: [550, 220],
-  selectOn: [810, 150],
-  selectOff: [1000, 150],
-  play: [1190, 180],
-  stop: [1410, 150],
-  success: [1600, 330],
-  error: [1970, 230],
+  hover: [0, 90],
+  click: [130, 110],
+  navigate: [280, 260],
+  read: [600, 320],
+  selectOn: [980, 130],
+  selectOff: [1160, 150],
+  play: [1360, 230],
+  stop: [1630, 170],
+  success: [1850, 470],
+  error: [2310, 300],
 } as const;
 
 export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({

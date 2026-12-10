@@ -33,7 +33,7 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
   const [progress, setProgress] = useState(65);
   const [isLevelingUp, setIsLevelingUp] = useState(false);
   const [activeNature, setActiveNature] = useState<string | null>(null);
-  const { playLevelUp, playHover, playSharingan, playLightning } = useNinjaSound();
+  const { playLevelUp, playSharingan, playLightning } = useNinjaSound();
 
   // Stable callback references to prevent hook re-triggering
   const handleWaterCastStart = useCallback(() => {
@@ -148,7 +148,6 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          onMouseEnter={playHover}
           className={cn(
             "relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-[#0B0F19]/90 backdrop-blur-3xl p-6 sm:p-8 md:p-10 transition-all duration-500 hover:border-[#00FF9F]/30 shadow-[0_0_50px_rgba(0,0,0,0.5)]",
             activeNature === "Lightning Release" && "animate-shake border-[#00FF9F]/50",

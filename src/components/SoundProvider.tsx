@@ -13,7 +13,6 @@ import { readStorage, writeStorage } from "@/lib/storage";
 
 interface SoundContextType {
   playClick: () => void;
-  playHover: () => void;
   playUiSound: (id: keyof typeof UI_SPRITES) => void;
   playThemeSound: (targetTheme: "light" | "dark") => void;
   playExport: () => void;
@@ -31,10 +30,9 @@ const SOUND_ASSETS = {
   disable: "/assets/aistudio/disable-sound_957d3135.mp3",
 } as const;
 
-type UiSoundId = "hover" | "click" | "navigate" | "read" | "selectOn" | "selectOff" | "play" | "stop" | "success" | "error";
+type UiSoundId = "click" | "navigate" | "read" | "selectOn" | "selectOff" | "play" | "stop" | "success" | "error";
 
 const UI_SPRITES: Record<UiSoundId, [number, number]> = {
-  hover: [0, 90],
   click: [130, 110],
   navigate: [280, 260],
   read: [600, 320],
@@ -58,11 +56,9 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const isMutedRef = useRef(isMuted);
   const playSpriteRef = useRef<(id: keyof typeof UI_SPRITES) => void>(() => {});
-  const stopSpriteRef = useRef<() => void>(() => {});
-  const hoverActiveRef = useRef(false);
   isMutedRef.current = isMuted;
 
-  const [playUiSprite, { stop: stopUiSprite }] = useSoundEffect(SOUND_ASSETS.uiSprite, {
+  const [playUiSprite] = useSoundEffect(SOUND_ASSETS.uiSprite, {
     sprite: UI_SPRITES,
     volume: 0.11,
     soundEnabled: !isMuted,
@@ -97,7 +93,6 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({
     [playUiSprite],
   );
   const playClick = useCallback(() => playSprite("click"), [playSprite]);
-  const playHover = useCallback(() => playSprite("hover"), [playSprite]);
   const playExport = useCallback(() => playExportCue(), [playExportCue]);
   const playThemeSound = useCallback(
     (targetTheme: "light" | "dark") => {
@@ -120,8 +115,7 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     playSpriteRef.current = playSprite;
-    stopSpriteRef.current = () => stopUiSprite();
-  }, [playSprite, stopUiSprite]);
+  }, [playSprite]);
 
   useEffect(() => {
     const findControl = (target: EventTarget | null) => {
@@ -142,10 +136,6 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({
       const currentToggleState = control.getAttribute("aria-pressed") ??
         control.getAttribute("aria-checked") ??
         control.getAttribute("aria-expanded");
-      if (hoverActiveRef.current) {
-        stopSpriteRef.current();
-        hoverActiveRef.current = false;
-      }
       const soundId = explicitSound === "select"
         ? "selectOn"
         : explicitSound && explicitSound in UI_SPRITES
@@ -158,46 +148,20 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({
       playSpriteRef.current(soundId);
     };
 
-    const handlePointerOver = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      const control = findControl(event.target);
-      if (!control || control.dataset.sound === "off") return;
-      if (event.relatedTarget instanceof Node && control.contains(event.relatedTarget)) return;
-      hoverActiveRef.current = true;
-      playSpriteRef.current("hover");
-    };
-
-    const handlePointerOut = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      const control = findControl(event.target);
-      if (!control || (event.relatedTarget instanceof Node && control.contains(event.relatedTarget))) return;
-      if (hoverActiveRef.current) {
-        stopSpriteRef.current();
-        hoverActiveRef.current = false;
-      }
-    };
-
     document.addEventListener("click", handleInteractiveClick, true);
-    document.addEventListener("pointerover", handlePointerOver, true);
-    document.addEventListener("pointerout", handlePointerOut, true);
-    return () => {
-      document.removeEventListener("click", handleInteractiveClick, true);
-      document.removeEventListener("pointerover", handlePointerOver, true);
-      document.removeEventListener("pointerout", handlePointerOut, true);
-    };
+    return () => document.removeEventListener("click", handleInteractiveClick, true);
   }, []);
 
   const value = useMemo(
     () => ({
       playClick,
-      playHover,
       playUiSound: playSprite,
       playThemeSound,
       playExport,
       isMuted,
       toggleMute,
     }),
-    [playClick, playHover, playSprite, playThemeSound, playExport, isMuted, toggleMute],
+    [playClick, playSprite, playThemeSound, playExport, isMuted, toggleMute],
   );
 
   return <SoundContext.Provider value={value}>{children}</SoundContext.Provider>;

@@ -8,12 +8,11 @@ import React, {
   useState,
 } from "react";
 import useSoundEffect from "use-sound";
-import exportAsset from "@/assets/sounds/export.mp3";
 import { readStorage, writeStorage } from "@/lib/storage";
 
 interface SoundContextType {
   playClick: () => void;
-  playUiSound: (id: keyof typeof UI_SPRITES) => void;
+  playUiSound: (id: keyof typeof UI_SPRITES, playbackRate?: number) => void;
   playThemeSound: (targetTheme: "light" | "dark") => void;
   playExport: () => void;
   isMuted: boolean;
@@ -24,24 +23,28 @@ const SoundContext = createContext<SoundContextType | undefined>(undefined);
 
 const SOUND_ASSETS = {
   uiSprite: "/assets/aistudio/portfolio-ui-sprite.wav",
-  switchOn: "/assets/aistudio/switch-on_9855631d.mp3",
-  switchOff: "/assets/aistudio/switch-off_5deacab0.mp3",
-  enable: "/assets/aistudio/enable-sound_8048dea4.mp3",
-  disable: "/assets/aistudio/disable-sound_957d3135.mp3",
 } as const;
 
-type UiSoundId = "click" | "navigate" | "read" | "selectOn" | "selectOff" | "play" | "stop" | "success" | "error";
+type UiSoundId = "click" | "navigate" | "menuOpen" | "menuClose" | "read" | "selectOn" | "selectOff" | "switchOn" | "switchOff" | "muteOn" | "muteOff" | "clap" | "max" | "play" | "stop" | "success" | "error";
 
 const UI_SPRITES: Record<UiSoundId, [number, number]> = {
-  click: [130, 110],
-  navigate: [280, 260],
-  read: [600, 320],
-  selectOn: [980, 130],
-  selectOff: [1160, 150],
-  play: [1360, 230],
-  stop: [1630, 170],
-  success: [1850, 470],
-  error: [2310, 300],
+  click: [0, 120],
+  navigate: [150, 230],
+  menuOpen: [420, 260],
+  menuClose: [720, 260],
+  read: [1020, 320],
+  selectOn: [1380, 150],
+  selectOff: [1570, 170],
+  switchOn: [1780, 200],
+  switchOff: [2010, 200],
+  muteOn: [2240, 210],
+  muteOff: [2480, 210],
+  clap: [2720, 290],
+  max: [3040, 420],
+  play: [3490, 260],
+  stop: [3780, 220],
+  success: [4030, 460],
+  error: [4520, 300],
 } as const;
 
 export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -60,47 +63,23 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const [playUiSprite] = useSoundEffect(SOUND_ASSETS.uiSprite, {
     sprite: UI_SPRITES,
-    volume: 0.11,
-    soundEnabled: !isMuted,
-    interrupt: true,
-  });
-  const [playSwitchOn] = useSoundEffect(SOUND_ASSETS.switchOn, {
     volume: 0.18,
     soundEnabled: !isMuted,
     interrupt: true,
   });
-  const [playSwitchOff] = useSoundEffect(SOUND_ASSETS.switchOff, {
-    volume: 0.18,
-    soundEnabled: !isMuted,
-    interrupt: true,
-  });
-  const [playEnableCue] = useSoundEffect(SOUND_ASSETS.enable, {
-    volume: 0.24,
-    interrupt: true,
-  });
-  const [playDisableCue] = useSoundEffect(SOUND_ASSETS.disable, {
-    volume: 0.24,
-    interrupt: true,
-  });
-  const [playExportCue] = useSoundEffect(exportAsset, {
-    volume: 0.3,
-    soundEnabled: !isMuted,
-    interrupt: true,
-  });
-
   const playSprite = useCallback(
-    (id: keyof typeof UI_SPRITES) => playUiSprite({ id }),
+    (id: keyof typeof UI_SPRITES, playbackRate?: number) =>
+      playUiSprite({ id, playbackRate }),
     [playUiSprite],
   );
   const playClick = useCallback(() => playSprite("click"), [playSprite]);
-  const playExport = useCallback(() => playExportCue(), [playExportCue]);
+  const playExport = useCallback(() => playSprite("success"), [playSprite]);
   const playThemeSound = useCallback(
     (targetTheme: "light" | "dark") => {
       if (isMutedRef.current) return;
-      if (targetTheme === "light") playSwitchOn();
-      else playSwitchOff();
+      playSprite(targetTheme === "light" ? "switchOn" : "switchOff");
     },
-    [playSwitchOff, playSwitchOn],
+    [playSprite],
   );
 
   const toggleMute = useCallback(() => {
@@ -109,9 +88,11 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsMuted(nextMuted);
     writeStorage("portfolio-muted", String(nextMuted));
 
-    if (nextMuted) playDisableCue();
-    else playEnableCue();
-  }, [playDisableCue, playEnableCue]);
+    playUiSprite({
+      id: nextMuted ? "muteOn" : "muteOff",
+      forceSoundEnabled: true,
+    });
+  }, [playUiSprite]);
 
   useEffect(() => {
     playSpriteRef.current = playSprite;
@@ -140,8 +121,10 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({
         ? "selectOn"
         : explicitSound && explicitSound in UI_SPRITES
         ? (explicitSound as keyof typeof UI_SPRITES)
-        : currentToggleState !== null
-          ? (currentToggleState === "true" ? "selectOff" : "selectOn")
+        : control.hasAttribute("aria-expanded")
+          ? (currentToggleState === "true" ? "menuClose" : "menuOpen")
+          : currentToggleState !== null
+            ? (currentToggleState === "true" ? "selectOff" : "selectOn")
         : control.matches("a[href]")
           ? "navigate"
           : "click";

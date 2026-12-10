@@ -1,7 +1,6 @@
 import { useId, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Users } from "lucide-react";
-import useSoundEffect from "use-sound";
 import { useSound } from "@/components/SoundProvider";
 import { cn } from "@/lib/utils";
 
@@ -81,20 +80,7 @@ export function TopicLikeButton({
 }: TopicLikeButtonProps) {
   const uid = useId().replace(/:/g, "");
   const shouldReduceMotion = useReducedMotion();
-  const { isMuted } = useSound();
-  const [playClap] = useSoundEffect("/assets/aistudio/switch-on_9855631d.mp3", {
-    volume: 0.16,
-    soundEnabled: !isMuted,
-    interrupt: true,
-  });
-  const [playMaxClap] = useSoundEffect(
-    "/assets/aistudio/enable-sound_8048dea4.mp3",
-    {
-      volume: 0.2,
-      soundEnabled: !isMuted,
-      interrupt: true,
-    },
-  );
+  const { playUiSound } = useSound();
   const theme = resolveTopicTheme(category);
   const [burstId, setBurstId] = useState<number>(0);
   const [popup, setPopup] = useState<{ id: number; text: "+1" | "MAX" } | null>(null);
@@ -127,12 +113,12 @@ export function TopicLikeButton({
       text: nextClicks >= MAX_APPRECIATIONS ? "MAX" : "+1",
     });
     if (nextClicks >= MAX_APPRECIATIONS) {
-      playMaxClap();
+      playUiSound("max");
     } else {
-      playClap({
-        playbackRate:
-          0.9 + ((nextClicks - 1) / (MAX_APPRECIATIONS - 1)) * 0.45,
-      });
+      playUiSound(
+        "clap",
+        0.9 + ((nextClicks - 1) / (MAX_APPRECIATIONS - 1)) * 0.45,
+      );
     }
     onAppreciate();
   };

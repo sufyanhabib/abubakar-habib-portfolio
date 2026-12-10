@@ -55,6 +55,7 @@ export function ThemeToggle() {
     <motion.button
       type="button"
       onClick={toggleTheme}
+      data-sound="manual"
       whileTap={{ scale: 0.88 }}
       whileHover={{ scale: 1.06 }}
       transition={{ type: "spring", stiffness: 450, damping: 24 }}
@@ -110,3 +111,4 @@ export function ThemeToggle() {
     </motion.button>
   );
 }
+

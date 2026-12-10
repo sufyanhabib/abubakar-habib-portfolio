@@ -125,6 +125,7 @@ export function TutorialModal({
               <Button
                 variant="ghost"
                 size="sm"
+                data-sound="stop"
                 className="cursor-pointer rounded-2xl hover:bg-muted/50 group/back px-3"
                 onClick={onClose}
               >
@@ -137,6 +138,8 @@ export function TutorialModal({
               <div className="flex sm:hidden items-center p-1 bg-muted/20 border border-border/30 rounded-2xl backdrop-blur-sm">
                 <button
                   type="button"
+                  data-sound="select"
+                  aria-pressed={language === "hinglish"}
                   onClick={() => language !== "hinglish" && onLanguageToggle()}
                   className={`cursor-pointer px-3 py-1.5 rounded-xl text-[9px] font-medium uppercase tracking-widest transition-all duration-300 ${
                     language === "hinglish"
@@ -148,6 +151,8 @@ export function TutorialModal({
                 </button>
                 <button
                   type="button"
+                  data-sound="select"
+                  aria-pressed={language === "english"}
                   onClick={() => language !== "english" && onLanguageToggle()}
                   className={`cursor-pointer px-3 py-1.5 rounded-xl text-[9px] font-medium uppercase tracking-widest transition-all duration-300 ${
                     language === "english"
@@ -190,6 +195,8 @@ export function TutorialModal({
               <div className="flex items-center p-1 bg-muted/20 border border-border/30 rounded-2xl backdrop-blur-sm">
                 <button
                   type="button"
+                  data-sound="select"
+                  aria-pressed={language === "hinglish"}
                   onClick={() => language !== "hinglish" && onLanguageToggle()}
                   className={`cursor-pointer px-4 py-1.5 rounded-xl text-[10px] font-medium uppercase tracking-widest transition-all duration-300 ${
                     language === "hinglish"
@@ -201,6 +208,8 @@ export function TutorialModal({
                 </button>
                 <button
                   type="button"
+                  data-sound="select"
+                  aria-pressed={language === "english"}
                   onClick={() => language !== "english" && onLanguageToggle()}
                   className={`cursor-pointer px-4 py-1.5 rounded-xl text-[10px] font-medium uppercase tracking-widest transition-all duration-300 ${
                     language === "english"
@@ -388,4 +397,5 @@ export function TutorialModal({
 
   return createPortal(modalContent, document.body);
 }
+
 

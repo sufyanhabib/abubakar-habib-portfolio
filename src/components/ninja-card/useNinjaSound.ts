@@ -13,7 +13,6 @@ export const useNinjaSound = () => {
   const { isMuted } = useSound();
   const synthCtxRef = useRef<AudioContext | null>(null);
   const levelUpSound = useRef<HTMLAudioElement | null>(null);
-  const hoverSound = useRef<HTMLAudioElement | null>(null);
   const sharinganSound = useRef<HTMLAudioElement | null>(null);
   const lightningSound = useRef<HTMLAudioElement | null>(null);
   const waterSound = useRef<HTMLAudioElement | null>(null);
@@ -94,10 +93,6 @@ export const useNinjaSound = () => {
     };
 
     levelUpSound.current = createSound(levelUpAsset, 0.4);
-    hoverSound.current = createSound(
-      'https://assets.mixkit.co/sfx/preview/mixkit-fast-small-sweep-transition-166.mp3',
-      0.15
-    );
     sharinganSound.current = createSound(
       'https://assets.mixkit.co/sfx/preview/mixkit-deep-ambient-hum-2144.mp3',
       0.2,
@@ -112,7 +107,6 @@ export const useNinjaSound = () => {
 
     const allRefs = [
       levelUpSound,
-      hoverSound,
       sharinganSound,
       lightningSound,
       waterSound,
@@ -163,10 +157,6 @@ export const useNinjaSound = () => {
     playElement(levelUpSound.current);
   }, [playElement]);
 
-  const playHover = useCallback(() => {
-    playElement(hoverSound.current);
-  }, [playElement]);
-
   const playSharingan = useCallback(() => {
     playElement(sharinganSound.current);
   }, [playElement]);
@@ -210,7 +200,6 @@ export const useNinjaSound = () => {
 
   return {
     playLevelUp,
-    playHover,
     playSharingan,
     stopSharingan,
     playLightning,
@@ -221,3 +210,4 @@ export const useNinjaSound = () => {
     playKaton,
   };
 };
+

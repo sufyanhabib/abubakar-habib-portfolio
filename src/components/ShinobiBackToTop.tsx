@@ -182,6 +182,7 @@ export const ShinobiBackToTop: React.FC<ShinobiBackToTopProps> = ({
             id="shinobi-back-to-top-button"
             type="button"
             onClick={handleScrollToTop}
+            data-sound="manual"
             aria-label="Scroll back to top"
             className="group relative w-18 h-18 sm:w-20 sm:h-20 rounded-full flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00FF9F]"
           >
@@ -330,3 +331,4 @@ export const ShinobiBackToTop: React.FC<ShinobiBackToTopProps> = ({
     </AnimatePresence>
   );
 };
+

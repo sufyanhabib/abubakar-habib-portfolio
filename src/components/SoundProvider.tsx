@@ -1,11 +1,18 @@
-import React, { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo } from 'react';
-
-import exportAsset from '@/assets/sounds/export.mp3';
-import { readStorage, writeStorage } from '@/lib/storage';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import useSoundEffect from "use-sound";
+import { readStorage, writeStorage } from "@/lib/storage";
 
 interface SoundContextType {
   playClick: () => void;
-  playHover: () => void;
+  playUiSound: (id: keyof typeof UI_SPRITES, playbackRate?: number) => void;
   playThemeSound: (targetTheme: "light" | "dark") => void;
   playExport: () => void;
   isMuted: boolean;
@@ -14,242 +21,140 @@ interface SoundContextType {
 
 const SoundContext = createContext<SoundContextType | undefined>(undefined);
 
-export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const SOUND_ASSETS = {
+  uiSprite: "/assets/aistudio/portfolio-ui-sprite.wav",
+} as const;
+
+type UiSoundId = "click" | "navigate" | "menuOpen" | "menuClose" | "read" | "selectOn" | "selectOff" | "switchOn" | "switchOff" | "muteOn" | "muteOff" | "clap" | "max" | "play" | "stop" | "success" | "error";
+
+const UI_SPRITES: Record<UiSoundId, [number, number]> = {
+  click: [0, 120],
+  navigate: [150, 230],
+  menuOpen: [420, 260],
+  menuClose: [720, 260],
+  read: [1020, 320],
+  selectOn: [1380, 150],
+  selectOff: [1570, 170],
+  switchOn: [1780, 200],
+  switchOff: [2010, 200],
+  muteOn: [2240, 210],
+  muteOff: [2480, 210],
+  clap: [2720, 290],
+  max: [3040, 420],
+  play: [3490, 260],
+  stop: [3780, 220],
+  success: [4030, 460],
+  error: [4520, 300],
+} as const;
+
+export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const [isMuted, setIsMuted] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return readStorage('portfolio-muted') === 'true';
+    if (typeof window !== "undefined") {
+      return readStorage("portfolio-muted") === "true";
     }
     return false;
   });
 
   const isMutedRef = useRef(isMuted);
+  const playSpriteRef = useRef<(id: keyof typeof UI_SPRITES) => void>(() => {});
   isMutedRef.current = isMuted;
 
-  const audioContext = useRef<AudioContext | null>(null);
-  const clickBuffer = useRef<AudioBuffer | null>(null);
-  const hoverBuffer = useRef<AudioBuffer | null>(null);
-  const exportBuffer = useRef<AudioBuffer | null>(null);
-  const exportAudio = useRef<HTMLAudioElement | null>(null);
-  const disableAudio = useRef<HTMLAudioElement | null>(null);
-  const enableAudio = useRef<HTMLAudioElement | null>(null);
-  const switchOnAudio = useRef<HTMLAudioElement | null>(null);
-  const switchOffAudio = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    // Initialize AudioContext lazily on first interaction
-    const initAudio = () => {
-      if (!audioContext.current) {
-        const AudioCtx =
-          window.AudioContext ||
-          (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-        if (!AudioCtx) return;
-        audioContext.current = new AudioCtx();
-      }
-
-      // Preload/Decode synth buffers
-      clickBuffer.current = createSynthBuffer(audioContext.current, 800, 0.1);
-      hoverBuffer.current = createSynthBuffer(audioContext.current, 400, 0.05);
-      exportBuffer.current = createExportBuffer(audioContext.current);
-    };
-
-    // Lightweight native HTMLAudioElements for export, disable/enable, and light/dark switch cues
-    const audio = new Audio(exportAsset);
-    audio.volume = 0.3;
-    audio.preload = 'auto';
-    exportAudio.current = audio;
-
-    const disableCue = new Audio('/assets/aistudio/disable-sound_957d3135.mp3');
-    disableCue.volume = 0.55;
-    disableCue.preload = 'auto';
-    disableAudio.current = disableCue;
-
-    const enableCue = new Audio('/assets/aistudio/enable-sound_8048dea4.mp3');
-    enableCue.volume = 0.55;
-    enableCue.preload = 'auto';
-    enableAudio.current = enableCue;
-
-    const switchOnCue = new Audio('/assets/aistudio/switch-on_9855631d.mp3');
-    switchOnCue.volume = 0.55;
-    switchOnCue.preload = 'auto';
-    switchOnAudio.current = switchOnCue;
-
-    const switchOffCue = new Audio('/assets/aistudio/switch-off_5deacab0.mp3');
-    switchOffCue.volume = 0.55;
-    switchOffCue.preload = 'auto';
-    switchOffAudio.current = switchOffCue;
-
-    const handleFirstInteraction = () => {
-      initAudio();
-      window.removeEventListener('click', handleFirstInteraction);
-    };
-
-    window.addEventListener('click', handleFirstInteraction);
-    return () => {
-      window.removeEventListener('click', handleFirstInteraction);
-      for (const ref of [exportAudio, disableAudio, enableAudio, switchOnAudio, switchOffAudio]) {
-        if (ref.current) {
-          ref.current.pause();
-          ref.current.src = '';
-          ref.current = null;
-        }
-      }
-      if (audioContext.current) {
-        void audioContext.current.close().catch(() => {});
-        audioContext.current = null;
-      }
-    };
-  }, []);
-
-  const createSynthBuffer = (ctx: AudioContext, freq: number, duration: number) => {
-    const sampleRate = ctx.sampleRate;
-    const frameCount = sampleRate * duration;
-    const buffer = ctx.createBuffer(1, frameCount, sampleRate);
-    const data = buffer.getChannelData(0);
-
-    for (let i = 0; i < frameCount; i++) {
-      // Simple sine wave with exponential decay
-      const t = i / sampleRate;
-      const decay = Math.exp(-t * 50);
-      data[i] = Math.sin(2 * Math.PI * freq * t) * decay * 0.2;
-    }
-    return buffer;
-  };
-
-  const createExportBuffer = (ctx: AudioContext) => {
-    const duration = 0.5;
-    const sampleRate = ctx.sampleRate;
-    const frameCount = sampleRate * duration;
-    const buffer = ctx.createBuffer(1, frameCount, sampleRate);
-    const data = buffer.getChannelData(0);
-
-    for (let i = 0; i < frameCount; i++) {
-      const t = i / sampleRate;
-      // White noise with envelope for a "paper" sound
-      const noise = Math.random() * 2 - 1;
-      const envelope = Math.exp(-t * 10) * (1 - Math.exp(-t * 100)); // Rise and fall
-      data[i] = noise * envelope * 0.1;
-    }
-    return buffer;
-  };
-
-  const playSound = (buffer: AudioBuffer | null, volume = 0.5) => {
-    const ctx = audioContext.current;
-    if (isMuted || !ctx || ctx.state === 'closed' || !buffer) return;
-
-    try {
-      if (ctx.state === 'suspended') {
-        void ctx.resume().catch(() => {});
-      }
-
-      const source = ctx.createBufferSource();
-      const gainNode = ctx.createGain();
-
-      source.buffer = buffer;
-      gainNode.gain.value = volume;
-
-      source.connect(gainNode);
-      gainNode.connect(ctx.destination);
-
-      source.start();
-    } catch {
-      // Ignore Web Audio autoplay/state errors so UI interactions never break
-    }
-  };
-
-  const playClick = useCallback(() => playSound(clickBuffer.current, 0.15), [isMuted]);
-  const playHover = useCallback(() => playSound(hoverBuffer.current, 0.05), [isMuted]);
-  const playExport = useCallback(() => {
-    if (isMuted) return;
-    const audio = exportAudio.current;
-    if (audio) {
-      try {
-        audio.currentTime = 0;
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {
-            playSound(exportBuffer.current, 0.3);
-          });
-        }
-        return;
-      } catch {
-        // Fallback to synth buffer below
-      }
-    }
-    playSound(exportBuffer.current, 0.3);
-  }, [isMuted]);
-
-  const playThemeSound = useCallback((targetTheme: "light" | "dark") => {
-    if (isMutedRef.current) return;
-
-    const activeCue = targetTheme === "light" ? switchOnAudio.current : switchOffAudio.current;
-    const otherCue = targetTheme === "light" ? switchOffAudio.current : switchOnAudio.current;
-
-    if (otherCue) {
-      otherCue.pause();
-      otherCue.currentTime = 0;
-    }
-
-    if (activeCue) {
-      try {
-        activeCue.currentTime = 0;
-        const playPromise = activeCue.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {});
-        }
-      } catch {
-        // Ignore audio playback errors
-      }
-    }
-  }, []);
+  const [playUiSprite] = useSoundEffect(SOUND_ASSETS.uiSprite, {
+    sprite: UI_SPRITES,
+    volume: 0.18,
+    soundEnabled: !isMuted,
+    interrupt: true,
+  });
+  const playSprite = useCallback(
+    (id: keyof typeof UI_SPRITES, playbackRate?: number) =>
+      playUiSprite({ id, playbackRate }),
+    [playUiSprite],
+  );
+  const playClick = useCallback(() => playSprite("click"), [playSprite]);
+  const playExport = useCallback(() => playSprite("success"), [playSprite]);
+  const playThemeSound = useCallback(
+    (targetTheme: "light" | "dark") => {
+      if (isMutedRef.current) return;
+      playSprite(targetTheme === "light" ? "switchOn" : "switchOff");
+    },
+    [playSprite],
+  );
 
   const toggleMute = useCallback(() => {
     const nextMuted = !isMutedRef.current;
     isMutedRef.current = nextMuted;
     setIsMuted(nextMuted);
+    writeStorage("portfolio-muted", String(nextMuted));
 
-    writeStorage('portfolio-muted', String(nextMuted));
+    playUiSprite({
+      id: nextMuted ? "muteOn" : "muteOff",
+      forceSoundEnabled: true,
+    });
+  }, [playUiSprite]);
 
-    const activeCue = nextMuted ? disableAudio.current : enableAudio.current;
-    const otherCue = nextMuted ? enableAudio.current : disableAudio.current;
+  useEffect(() => {
+    playSpriteRef.current = playSprite;
+  }, [playSprite]);
 
-    if (otherCue) {
-      otherCue.pause();
-      otherCue.currentTime = 0;
-    }
+  useEffect(() => {
+    const findControl = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return null;
+      return target.closest<HTMLElement>(
+        'button:not(:disabled), a[href], [role="button"], [role="switch"]',
+      );
+    };
 
-    if (activeCue) {
-      try {
-        activeCue.currentTime = 0;
-        const playPromise = activeCue.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {});
-        }
-      } catch {
-        // Ignore audio playback errors
+    const handleInteractiveClick = (event: MouseEvent) => {
+      const target = event.target;
+      const control = findControl(target);
+      if (!control || control.getAttribute("aria-disabled") === "true") return;
+      if (control.dataset.sound === "manual" || control.dataset.sound === "off") {
+        return;
       }
-    }
+      const explicitSound = control.dataset.sound;
+      const currentToggleState = control.getAttribute("aria-pressed") ??
+        control.getAttribute("aria-checked") ??
+        control.getAttribute("aria-expanded");
+      const soundId = explicitSound === "select"
+        ? "selectOn"
+        : explicitSound && explicitSound in UI_SPRITES
+        ? (explicitSound as keyof typeof UI_SPRITES)
+        : control.hasAttribute("aria-expanded")
+          ? (currentToggleState === "true" ? "menuClose" : "menuOpen")
+          : currentToggleState !== null
+            ? (currentToggleState === "true" ? "selectOff" : "selectOn")
+        : control.matches("a[href]")
+          ? "navigate"
+          : "click";
+      playSpriteRef.current(soundId);
+    };
+
+    document.addEventListener("click", handleInteractiveClick, true);
+    return () => document.removeEventListener("click", handleInteractiveClick, true);
   }, []);
 
-  const value = useMemo(() => ({
-    playClick,
-    playHover,
-    playThemeSound,
-    playExport,
-    isMuted,
-    toggleMute
-  }), [playClick, playHover, playThemeSound, playExport, isMuted, toggleMute]);
-
-  return (
-    <SoundContext.Provider value={value}>
-      {children}
-    </SoundContext.Provider>
+  const value = useMemo(
+    () => ({
+      playClick,
+      playUiSound: playSprite,
+      playThemeSound,
+      playExport,
+      isMuted,
+      toggleMute,
+    }),
+    [playClick, playSprite, playThemeSound, playExport, isMuted, toggleMute],
   );
+
+  return <SoundContext.Provider value={value}>{children}</SoundContext.Provider>;
 };
 
 export const useSound = () => {
   const context = useContext(SoundContext);
   if (!context) {
-    throw new Error('useSound must be used within a SoundProvider');
+    throw new Error("useSound must be used within a SoundProvider");
   }
   return context;
 };
+

@@ -33,7 +33,7 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
   const [progress, setProgress] = useState(65);
   const [isLevelingUp, setIsLevelingUp] = useState(false);
   const [activeNature, setActiveNature] = useState<string | null>(null);
-  const { playLevelUp, playHover, playSharingan, playLightning } = useNinjaSound();
+  const { playLevelUp, playSharingan, playLightning } = useNinjaSound();
 
   // Stable callback references to prevent hook re-triggering
   const handleWaterCastStart = useCallback(() => {
@@ -148,7 +148,6 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          onMouseEnter={playHover}
           className={cn(
             "relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-[#0B0F19]/90 backdrop-blur-3xl p-6 sm:p-8 md:p-10 transition-all duration-500 hover:border-[#00FF9F]/30 shadow-[0_0_50px_rgba(0,0,0,0.5)]",
             activeNature === "Lightning Release" && "animate-shake border-[#00FF9F]/50",
@@ -456,6 +455,7 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
                   <button 
                     key={i} 
                     type="button"
+                    data-sound={isWater ? "play" : "manual"}
                     id={isWater ? "elemental-cache-water-release-btn" : `elemental-cache-btn-${i}`}
                     onClick={() => handleNatureClick(type.name, type.onAction)}
                     aria-busy={isWaterButtonActive}
@@ -540,6 +540,7 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
 
             <button
               onClick={handleLevelUp}
+              data-sound="manual"
               disabled={isLevelingUp}
               className={cn(
                 "w-full py-4 rounded-xl font-display font-bold text-xs tracking-[0.3em] uppercase transition-all duration-500 relative overflow-hidden group/levelup",
@@ -568,3 +569,4 @@ export const NinjaProfileCard: React.FC<NinjaProfileCardProps> = ({ className })
     </div>
   );
 };
+

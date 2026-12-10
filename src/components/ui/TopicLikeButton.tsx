@@ -34,109 +34,6 @@ function resolveTopicTheme(category?: string): TopicTheme {
   }
 }
 
-// 10-note ascending major pentatonic scale (C4 -> A5)
-const ASCENDING_SCALE_HZ = [
-  261.63,
-  293.66,
-  329.63,
-  392.0,
-  440.0,
-  523.25,
-  587.33,
-  659.25,
-  783.99,
-  880.0,
-] as const;
-
-// Celebratory 3-note ascending arpeggio (C5 -> E5 -> G5) for max click
-const MAX_ARPEGGIO_HZ = [523.25, 659.25, 783.99] as const;
-
-// Lightweight singleton Web Audio API context (zero external audio files)
-let sharedAudioCtx: AudioContext | null = null;
-
-function getAudioContext(): AudioContext | null {
-  if (typeof window === "undefined") return null;
-  try {
-    if (!sharedAudioCtx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as Window & { webkitAudioContext?: typeof AudioContext })
-          .webkitAudioContext;
-      if (!AudioCtx) return null;
-      sharedAudioCtx = new AudioCtx();
-    }
-    return sharedAudioCtx;
-  } catch {
-    return null;
-  }
-}
-
-function playAscendingPop(clickCount: number): void {
-  try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const triggerTone = () => {
-      const now = ctx.currentTime;
-      const clamped = Math.max(1, Math.min(MAX_APPRECIATIONS, clickCount));
-      const progress = (clamped - 1) / (MAX_APPRECIATIONS - 1);
-      const peakGain = 0.08 + progress * 0.1; // 0.08 (click 1) -> 0.18 (click 10)
-
-      if (clamped >= MAX_APPRECIATIONS) {
-        // Bright, celebratory 3-note ascending arpeggio (C5 -> E5 -> G5)
-        MAX_ARPEGGIO_HZ.forEach((freq, idx) => {
-          const start = now + idx * 0.065;
-          const duration = idx === MAX_ARPEGGIO_HZ.length - 1 ? 0.28 : 0.16;
-          const notePeak = idx === MAX_ARPEGGIO_HZ.length - 1 ? 0.18 : 0.14;
-
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, start);
-          osc.frequency.exponentialRampToValueAtTime(freq * 1.03, start + 0.05);
-
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.linearRampToValueAtTime(notePeak, start + 0.01);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(start);
-          osc.stop(start + duration + 0.015);
-        });
-        return;
-      }
-
-      // Crisp bubbly pop with upward pitch-bend (freq -> freq * 1.18 over 0.06s)
-      const baseFreq = ASCENDING_SCALE_HZ[clamped - 1];
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(baseFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.18, now + 0.06);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    };
-
-    if (ctx.state === "suspended") {
-      void ctx.resume().then(triggerTone).catch(() => {});
-    } else {
-      triggerTone();
-    }
-  } catch {
-    // Never throw on restricted browsers
-  }
-}
-
 const HEART_PATH =
   "M12 20.8C12 20.8 3.2 15.2 3.2 9.1C3.2 6.2 5.5 4 8.3 4C10 4 11.4 4.9 12 6.2C12.6 4.9 14 4 15.7 4C18.5 4 20.8 6.2 20.8 9.1C20.8 15.2 12 20.8 12 20.8Z";
 
@@ -183,9 +80,10 @@ export function TopicLikeButton({
 }: TopicLikeButtonProps) {
   const uid = useId().replace(/:/g, "");
   const shouldReduceMotion = useReducedMotion();
-  const { isMuted } = useSound();
+  const { playUiSound } = useSound();
   const theme = resolveTopicTheme(category);
   const [burstId, setBurstId] = useState<number>(0);
+  const [popup, setPopup] = useState<{ id: number; text: "+1" | "MAX" } | null>(null);
 
   const fillRatio = userClicks / MAX_APPRECIATIONS;
   const isMaxed = userClicks >= MAX_APPRECIATIONS;
@@ -201,37 +99,62 @@ export function TopicLikeButton({
   const handleClick = () => {
     if (!ready || loading) return;
     if (isMaxed) {
-      setBurstId((prev) => prev + 1);
+      const nextBurstId = burstId + 1;
+      setBurstId(nextBurstId);
+      setPopup({ id: nextBurstId, text: "MAX" });
       return;
     }
-    setBurstId((prev) => prev + 1);
-    if (!isMuted) {
-      playAscendingPop(userClicks + 1);
+
+    const nextClicks = userClicks + 1;
+    const nextBurstId = burstId + 1;
+    setBurstId(nextBurstId);
+    setPopup({
+      id: nextBurstId,
+      text: nextClicks >= MAX_APPRECIATIONS ? "MAX" : "+1",
+    });
+    if (nextClicks >= MAX_APPRECIATIONS) {
+      playUiSound("max");
+    } else {
+      playUiSound(
+        "clap",
+        0.9 + ((nextClicks - 1) / (MAX_APPRECIATIONS - 1)) * 0.45,
+      );
     }
     onAppreciate();
   };
 
   return (
-    <div className={cn("relative inline-flex items-center", className)}>
+    <div className={cn("relative inline-flex flex-col items-start gap-1.5", className)}>
       <motion.button
         type="button"
         onClick={handleClick}
+        data-sound="manual"
         disabled={!ready || loading}
-        whileTap={shouldReduceMotion || !ready || loading ? undefined : { scale: 0.94 }}
+        whileHover={
+          shouldReduceMotion || !ready || loading
+            ? undefined
+            : { scale: 1.025, y: -1 }
+        }
+        whileTap={
+          shouldReduceMotion || !ready || loading
+            ? undefined
+            : { scale: 0.96, y: 0 }
+        }
+        transition={{ type: "spring", stiffness: 520, damping: 24 }}
         aria-label={`Like this tutorial (${totalCount} ${
           totalCount === 1 ? "like" : "likes"
         }, ${userClicks} of ${MAX_APPRECIATIONS} given)`}
         title={
           isMaxed
-            ? `Max likes given (${MAX_APPRECIATIONS}/${MAX_APPRECIATIONS})`
+          ? "Maximum claps reached"
             : `Click to like (${userClicks}/${MAX_APPRECIATIONS})`
         }
         className={cn(
-          "group relative cursor-pointer inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border transition-all duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60",
-          "disabled:cursor-not-allowed disabled:opacity-60",
+          "group relative cursor-pointer inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-2 shadow-sm backdrop-blur-sm transition-[background-color,border-color,box-shadow,color] duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          "disabled:cursor-pointer disabled:opacity-60 disabled:shadow-none",
           userClicks > 0
-            ? "bg-emerald-500/[0.08] border-emerald-500/35 text-foreground shadow-[0_0_24px_rgba(16,185,129,0.12)]"
-            : "bg-muted/25 border-border/60 text-muted-foreground hover:border-emerald-500/40 hover:text-foreground"
+            ? "bg-gradient-to-b from-emerald-400/[0.14] to-emerald-500/[0.06] border-emerald-400/40 text-foreground shadow-[0_4px_20px_rgba(16,185,129,0.12)] hover:border-emerald-300/60 hover:shadow-[0_6px_26px_rgba(16,185,129,0.2)]"
+            : "bg-gradient-to-b from-background/90 to-muted/35 border-border/70 text-muted-foreground hover:border-emerald-400/50 hover:text-foreground hover:shadow-[0_6px_22px_rgba(16,185,129,0.12)]"
         )}
       >
         {/* Universal Progressive-Fill Heart + Category Burst Stage */}
@@ -442,59 +365,62 @@ export function TopicLikeButton({
           )}
         </span>
 
-        {/* Visible Count + Clear Like/Likes Label & Unique Readers */}
-        <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold tabular-nums tracking-wider text-foreground whitespace-nowrap">
-          <span>
-            {totalCount.toLocaleString()}{" "}
-            <span className="text-muted-foreground font-normal">
-              {totalCount === 1 ? "Like" : "Likes"}
-            </span>
-          </span>
-          <span aria-hidden="true" className="text-muted-foreground/40">
-            ·
-          </span>
-          <span className="inline-flex items-center gap-1 text-[11px] font-normal text-muted-foreground/85">
-            <Users className="w-3 h-3 text-emerald-500/70 shrink-0" aria-hidden="true" />
-            <span>
-              {uniqueLikers.toLocaleString()}{" "}
-              {uniqueLikers === 1 ? "reader" : "readers"}
-            </span>
+        {/* Compact like count; engagement details sit on a quieter second line. */}
+        <span className="inline-flex items-baseline gap-1 font-mono text-xs font-semibold tabular-nums text-foreground whitespace-nowrap">
+          <span>{totalCount.toLocaleString()}</span>
+          <span className="text-[11px] font-normal text-muted-foreground">
+            {totalCount === 1 ? "Like" : "Likes"}
           </span>
         </span>
-
-        {/* Subtle progress badge once clicked */}
-        {userClicks > 0 && (
-          <span
-            className={cn(
-              "font-mono text-[10px] tabular-nums px-1.5 py-0.5 rounded-md border transition-colors",
-              isMaxed
-                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
-                : "bg-foreground/[0.04] border-foreground/10 text-muted-foreground"
-            )}
-          >
-            +{userClicks}
-          </span>
-        )}
       </motion.button>
 
+      <span
+        aria-label={`${uniqueLikers} ${uniqueLikers === 1 ? "reader" : "readers"}`}
+        className="inline-flex items-center gap-1.5 px-1 font-mono text-[10px] tabular-nums text-muted-foreground/80 whitespace-nowrap"
+      >
+        <Users className="h-3 w-3 shrink-0 text-emerald-500/70" aria-hidden="true" />
+        <span>
+          {uniqueLikers.toLocaleString()} {uniqueLikers === 1 ? "reader" : "readers"}
+        </span>
+      </span>
+
       {/* Floating +1 / MAX micro-indicator */}
-      {!shouldReduceMotion && (
-        <AnimatePresence>
-          {burstId > 0 && (
-            <motion.span
-              key={`float-${burstId}`}
-              initial={{ opacity: 0.95, y: 0, scale: 0.85 }}
-              animate={{ opacity: 0, y: -26, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.55, ease: "easeOut" }}
-              className="pointer-events-none absolute -top-2 left-4 font-mono text-[10px] font-bold text-emerald-400"
-            >
-              {isMaxed ? "MAX" : "+1"}
-            </motion.span>
-          )}
-        </AnimatePresence>
-      )}
+      <AnimatePresence>
+        {popup && (
+          <motion.span
+            key={`float-${popup.id}`}
+            aria-hidden="true"
+            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 3, scale: 0.8 }}
+            animate={
+              shouldReduceMotion
+                ? { opacity: [1, 0] }
+                : {
+                    opacity: [0, 1, 1, 0],
+                    y: [3, -6, -14, -25],
+                    scale: [0.8, 1, 1, 0.96],
+                  }
+            }
+            exit={{ opacity: 0 }}
+            transition={
+              shouldReduceMotion
+                ? { duration: 0.65 }
+                : { duration: 1.35, times: [0, 0.1, 0.78, 1], ease: "easeOut" }
+            }
+            onAnimationComplete={() => {
+              setPopup((current) => (current?.id === popup.id ? null : current));
+            }}
+            className={cn(
+              "pointer-events-none absolute -top-2 left-3 font-mono text-[10px] font-bold",
+              popup.text === "MAX" ? "text-emerald-300" : "text-emerald-400"
+            )}
+          >
+            {popup.text}
+          </motion.span>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
+
+
 

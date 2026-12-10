@@ -71,6 +71,17 @@ export function Navbar() {
     };
   }, [isMobileMenuOpen]);
 
+  // Close the mobile menu when the desktop navigation breakpoint is reached.
+  useEffect(() => {
+    const desktopQuery = window.matchMedia("(min-width: 1280px)");
+    const closeMenuOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsMobileMenuOpen(false);
+    };
+
+    desktopQuery.addEventListener("change", closeMenuOnDesktop);
+    return () => desktopQuery.removeEventListener("change", closeMenuOnDesktop);
+  }, []);
+
   const effectiveActiveSection = location.pathname.startsWith("/articles/")
     ? "articles"
     : activeSection;
@@ -124,7 +135,11 @@ export function Navbar() {
     <nav
       className={cn(
         "fixed top-0 left-0 right-0 z-[999] transition-all duration-300 py-4",
-        isScrolled || isMobileMenuOpen ? "bg-white/90 dark:bg-[#0d0d12]/90 backdrop-blur-md border-b border-zinc-200/50 dark:border-zinc-800/50 py-3 shadow-sm" : "bg-transparent"
+        isMobileMenuOpen
+          ? "bg-background dark:bg-[#0d0d12] border-b border-zinc-200/70 dark:border-zinc-800/50 py-3 shadow-sm"
+          : isScrolled
+            ? "bg-background/90 dark:bg-[#0d0d12]/90 backdrop-blur-md border-b border-zinc-200/70 dark:border-zinc-800/50 py-3 shadow-sm"
+            : "bg-transparent"
       )}
     >
       {/* Scroll Progress Bar */}
@@ -145,7 +160,7 @@ export function Navbar() {
         </motion.a>
 
         {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden xl:flex items-center gap-8">
           <div className="flex items-center gap-6 relative">
             {navLinks.map((link, i) => {
               const isActive = effectiveActiveSection === link.id;
@@ -243,7 +258,7 @@ export function Navbar() {
         </div>
 
         {/* Mobile Toggle */}
-        <div className="flex items-center gap-3 md:hidden relative z-[1000]">
+        <div className="flex items-center gap-3 xl:hidden relative z-[1000]">
           <motion.button
             type="button"
             onClick={handleAudioToggle}
@@ -325,7 +340,7 @@ export function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.25, ease: "easeInOut" }}
-            className="md:hidden fixed inset-0 z-[998] bg-white dark:bg-[#0d0d12] pt-24 pb-8 px-6 flex flex-col justify-between overflow-y-auto"
+            className="xl:hidden fixed inset-0 z-[998] bg-background pt-24 pb-8 px-6 flex flex-col justify-between overflow-y-auto"
           >
             {/* Nav links container, using center align with flexible spacing */}
             <div className="flex flex-col gap-6 py-6 my-auto">

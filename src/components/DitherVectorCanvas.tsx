@@ -570,13 +570,13 @@ export function DitherVectorCanvas({
         // Emerald/green color harmony matching Hero accent
         const baseColor =
           primaryColor ||
-          (dark ? "rgba(148, 163, 184, 0.32)" : "rgba(15, 23, 42, 0.34)");
+          (dark ? "rgba(148, 163, 184, 0.32)" : "rgba(15, 23, 42, 0.2)");
         const accentFill =
           accentColor ||
-          (dark ? "rgba(52, 211, 153, 0.45)" : "rgba(5, 150, 105, 0.55)");
+          (dark ? "rgba(52, 211, 153, 0.45)" : "rgba(5, 150, 105, 0.34)");
         const hotFill = dark
           ? "rgba(110, 231, 183, 0.92)"
-          : "rgba(4, 120, 87, 0.92)";
+          : "rgba(4, 120, 87, 0.72)";
 
         // Update active expanding shockwave rings
         for (let p = pulses.length - 1; p >= 0; p--) {

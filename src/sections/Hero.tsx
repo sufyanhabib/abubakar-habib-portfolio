@@ -27,7 +27,7 @@ export function Hero() {
       id="hero"
       data-section-id="hero"
       ref={containerRef}
-      className="relative min-h-screen flex items-center pt-24 pb-12 px-6 md:px-12 lg:px-24 overflow-hidden overflow-x-clip bg-background transition-colors duration-700"
+      className="relative min-h-screen flex items-start lg:items-center pt-24 pb-12 px-6 md:px-12 lg:px-24 overflow-hidden overflow-x-clip bg-background transition-colors duration-700"
     >
       {/* Full-Bleed Atmospheric Background (radial-gradient only, zero heavy GPU blur tiles on mobile) */}
       <div
@@ -129,7 +129,7 @@ export function Hero() {
         className="absolute -bottom-[1px] left-0 right-0 z-[7]"
       />
 
-      <div className="relative z-10 container-responsive grid grid-cols-1 lg:grid-cols-2 gap-12 items-center py-8 lg:py-0">
+      <div className="relative z-10 container-responsive grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center py-8 sm:py-10 lg:py-0">
         <motion.div
           style={{
             opacity: shouldReduceMotion ? 1 : contentOpacity,
@@ -244,7 +244,7 @@ export function Hero() {
           transition={{ duration: 1.2, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
           className="relative px-4 sm:px-8 lg:px-0 flex justify-center lg:justify-end order-1 lg:order-2 mb-8 lg:mb-0"
         >
-          <div className="relative w-full max-w-[240px] sm:max-w-[320px] md:max-w-lg aspect-square group lg:-mt-20">
+          <div className="relative w-full max-w-[210px] sm:max-w-[280px] md:max-w-[360px] xl:max-w-lg aspect-square group lg:-mt-20">
             {/* Background Abstract Waves */}
             <div className="absolute inset-0 z-0 overflow-visible pointer-events-none">
               <svg viewBox="0 0 400 400" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[140%] h-[140%] opacity-20 dark:opacity-30">

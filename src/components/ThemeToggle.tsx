@@ -101,7 +101,7 @@ export function ThemeToggle() {
           transition={{ type: "spring", stiffness: 420, damping: 26 }}
           className="flex items-center justify-center"
         >
-          {theme === "light" ? (
+          {theme === "dark" ? (
             <Moon className="h-[1.2rem] w-[1.2rem]" />
           ) : (
             <Sun className="h-[1.2rem] w-[1.2rem]" />
